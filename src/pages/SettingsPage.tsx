@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -9,7 +9,7 @@ import { Brain, Building2, Link2, CreditCard, FileText, Wand2, KeyRound, Monitor
 import { Alert, Button, TextField } from '@/components/ui/primitives'
 import { Dialog, toast } from '@/components/ui/overlays'
 import { toApiError } from '@/lib/errors'
-import { passwordSchema } from '@/lib/validation'
+import { deleteCodeSchema, passwordSchema } from '@/lib/validation'
 import { authService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { TextStyleSettings } from '@/components/settings/TextStyleSettings'
@@ -232,30 +232,65 @@ export function SignInMethods() {
   )
 }
 
-/** Permanently deletes the account after re-checking the password. */
+/** Permanently deletes the account after re-checking the password, or an emailed code for accounts without one. */
+const CONFIRM_FAILED = "Couldn't confirm it's you."
+const RESEND_SECONDS = 60
+
 export function DeleteAccount() {
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [codeSent, setCodeSent] = useState(false)
+  const [wait, setWait] = useState(0)
+  const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const me = useQuery({ queryKey: qk.me, queryFn: () => authService.me() })
+  const noPassword = me.data?.has_password === false
+
+  useEffect(() => {
+    if (wait <= 0) return
+    const t = setTimeout(() => setWait((w) => w - 1), 1000)
+    return () => clearTimeout(t)
+  }, [wait])
 
   const close = () => {
     if (pending) return
     setOpen(false)
     setPassword('')
+    setCode('')
+    setCodeSent(false)
+    setWait(0)
     setError('')
   }
+  const sendCode = async () => {
+    if (sending || wait > 0) return
+    setSending(true)
+    setError('')
+    try {
+      await authService.sendDeleteCode()
+      setCodeSent(true)
+      setCode('')
+      setWait(RESEND_SECONDS)
+    } catch (e) {
+      setError(toApiError(e).message)
+    } finally {
+      setSending(false)
+    }
+  }
+  const codeOk = deleteCodeSchema.safeParse({ code }).success
+  const ready = noPassword ? codeSent && codeOk : !!password
   const submit = async () => {
-    if (!password || pending) return
+    if (!ready || pending) return
     setPending(true)
     setError('')
     try {
-      await authService.deleteAccount(password)
+      await authService.deleteAccount(noPassword ? { code: code.trim() } : { password })
     } catch (e) {
       const err = toApiError(e)
-      setError(err.status === 401 ? 'That password is not correct.' : err.message)
+      setError(err.status === 401 ? (noPassword ? CONFIRM_FAILED : 'That password is not correct.') : err.message)
       setPending(false)
       return
     }
@@ -276,7 +311,7 @@ export function DeleteAccount() {
         footer={
           <>
             <Button onClick={close} disabled={pending}>Cancel</Button>
-            <Button variant="danger" onClick={() => void submit()} loading={pending} disabled={!password}>Delete my account</Button>
+            <Button variant="danger" onClick={() => void submit()} loading={pending} disabled={!ready}>Delete my account</Button>
           </>
         }
       >
@@ -287,7 +322,23 @@ export function DeleteAccount() {
             <li>You are signed out everywhere, and this can't be undone.</li>
           </ul>
           {error && <Alert tone="error">{error}</Alert>}
-          <TextField label="Confirm with your password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          {noPassword ? (
+            <div className="space-y-3">
+              {!codeSent ? (
+                <>
+                  <p className="text-sm text-ink-2">Your account has no password. We'll email you a code to confirm it's you.</p>
+                  <Button onClick={() => void sendCode()} loading={sending}>Send me a code</Button>
+                </>
+              ) : (
+                <>
+                  <TextField label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+                  <Button onClick={() => void sendCode()} loading={sending} disabled={wait > 0}>{wait > 0 ? `Resend code in ${wait}s` : 'Resend code'}</Button>
+                </>
+              )}
+            </div>
+          ) : (
+            <TextField label="Confirm with your password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          )}
         </form>
       </Dialog>
     </Section>

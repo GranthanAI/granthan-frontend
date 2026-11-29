@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useRestoreSession } from '@/app/router'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm, useWatch, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form'
@@ -259,24 +260,33 @@ export function VerifyEmailPage() {
 export function ForgotPasswordPage() {
   const [formError, setFormError] = useState('')
   const [sent, setSent] = useState('')
+  const status = useRestoreSession()
+  const ownEmail = useAuthStore((s) => s.user?.email)
+  // Signed in (e.g. a Google-only user setting a first password): the link goes to the account's own address.
+  const locked = status === 'authenticated' && !!ownEmail
   const form = useForm<{ email: string }>({ resolver: zodResolver(forgotSchema), defaultValues: { email: '' } })
+  useEffect(() => { if (locked && ownEmail) form.setValue('email', ownEmail) }, [locked, ownEmail, form])
   const onSubmit = form.handleSubmit(async ({ email }) => {
     setFormError('')
     try {
-      const r = await authService.forgotPassword(email)
+      const r = await authService.forgotPassword(locked ? ownEmail : email)
       setSent(r.message)
     } catch (e) {
       setFormError(toApiError(e).message)
     }
   })
   return (
-    <AuthLayout title="Reset your password" subtitle="We will email you a link to choose a new one." footer={<Link to="/login" className="font-medium text-accent hover:underline">Back to sign in</Link>}>
+    <AuthLayout title="Reset your password" subtitle={locked ? "We'll email you a link to set your password." : 'We will email you a link to choose a new one.'} footer={locked ? <Link to="/settings/security" className="font-medium text-accent hover:underline">Back to settings</Link> : <Link to="/login" className="font-medium text-accent hover:underline">Back to sign in</Link>}>
       {sent ? (
         <Alert tone="success">{sent}</Alert>
       ) : (
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           {formError && <Alert tone="error">{formError}</Alert>}
-          <TextField label="Email" type="email" autoComplete="email" error={form.formState.errors.email?.message} {...form.register('email')} />
+          {locked ? (
+            <TextField label="Email" type="email" value={ownEmail} readOnly aria-readonly="true" />
+          ) : (
+            <TextField label="Email" type="email" autoComplete="email" error={form.formState.errors.email?.message} {...form.register('email')} />
+          )}
           <Button type="submit" variant="primary" className="w-full" loading={form.formState.isSubmitting}>
             Send reset link
           </Button>
@@ -299,6 +309,8 @@ export function ResetPasswordPage() {
     setFormError('')
     try {
       await authService.resetPassword({ token, new_password: v.new_password })
+      // Reset revokes every session: a signed-in user is signed out locally too (else /login would bounce them back).
+      if (useAuthStore.getState().status === 'authenticated') useAuthStore.getState().endSession('Password updated. Sign in with your new password.')
       navigate('/login', { replace: true, state: { notice: 'Password updated. Sign in with your new password.' } })
     } catch (e) {
       setFormError(toApiError(e).message)
