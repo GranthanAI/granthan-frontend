@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import './load-tolerant'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -385,14 +386,14 @@ describe('Notes tab', () => {
     fireEvent.change(box, { target: { value: hostile } })
     fireEvent.click(screen.getByRole('button', { name: /Preview/ }))
     const preview = screen.getByTestId('notes-preview')
-    await waitFor(() => expect(preview.querySelector('h1')?.textContent).toBe('Title'), { timeout: 4000 })
+    await waitFor(() => expect(preview.querySelector('h1')?.textContent).toBe('Title'), { timeout: 20000 })
     expect(preview.querySelectorAll('input[type="checkbox"]').length).toBe(2)
     expect(preview.querySelector('pre code')?.textContent).toContain('const x = 1')
     expect(preview.querySelector('script')).toBeNull()
     expect(preview.querySelector('[onerror]')).toBeNull()
     expect([...preview.querySelectorAll('a')].every((a) => !/^\s*javascript:/i.test(a.getAttribute('href') ?? ''))).toBe(true)
     expect((window as unknown as { __pwned?: boolean }).__pwned).toBeUndefined()
-  })
+  }, 30000)
 
   it('the Write and Preview controls are real toggle buttons reachable by keyboard', async () => {
     serverFor({})

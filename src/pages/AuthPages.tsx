@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { useForm, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form'
+import { useForm, useWatch, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Logo, TextField } from '@/components/ui/primitives'
@@ -134,7 +134,7 @@ export function SignupPage() {
     resolver: zodResolver(signupSchema),
     defaultValues: { full_name: '', email: '', password: '', confirm: '' },
   })
-  const pw = form.watch('password') ?? ''
+  const pw = useWatch({ control: form.control, name: 'password' }) ?? ''
 
   const onSubmit = form.handleSubmit(async (v) => {
     setFormError('')

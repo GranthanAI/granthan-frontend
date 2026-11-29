@@ -64,7 +64,8 @@ export function loadRazorpay(timeoutMs = 15_000): Promise<void> {
     const timer = setTimeout(() => fail('Payment window took too long to load.'), timeoutMs)
     s.onload = () => {
       clearTimeout(timer)
-      window.Razorpay ? resolve() : fail('Payment window did not start.')
+      if (window.Razorpay) resolve()
+      else fail('Payment window did not start.')
     }
     s.onerror = () => fail('Could not load the payment window. Check your connection and ad blocker.')
     document.head.appendChild(s)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { groupLabel } from '@/content/plans'
@@ -46,7 +46,10 @@ export function PlanEditorPage() {
   const q = useQuery({ queryKey: ['admin', 'catalog'], queryFn: ({ signal }) => adminService.get<CatalogResponse>('/catalog', undefined, signal), retry: false, staleTime: 0 })
   const prices = useQuery({ queryKey: ['admin', 'prices'], queryFn: ({ signal }) => adminService.get<{ prices: Array<{ model: string; provider: string }> }>('/model-prices', undefined, signal), retry: false })
   const [tab, setTab] = useState<(typeof TABS)[number]>('Plans')
-  const [draft, setDraft] = useState<Catalog | null>(null)
+  const [edited, setDraft] = useState<Catalog | null>(null)
+  // The draft starts as a copy of the live catalog (next version) until the first edit replaces it.
+  const initial = useMemo(() => (q.data ? { ...clone(q.data.catalog), catalog_version: nextVersion(q.data.catalog_version) } : null), [q.data])
+  const draft = edited ?? initial
   const [note, setNote] = useState('')
   const [errors, setErrors] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
@@ -56,10 +59,6 @@ export function PlanEditorPage() {
   const [applying, setApplying] = useState<Published['apply_limits'][number] | null>(null)
   const [applied, setApplied] = useState<string[]>([])
   const [conflict, setConflict] = useState(false)
-
-  useEffect(() => {
-    if (q.data && !draft) setDraft({ ...clone(q.data.catalog), catalog_version: nextVersion(q.data.catalog_version) })
-  }, [q.data, draft])
 
   const reload = async () => {
     setDraft(null); setPreview(null); setPublished(null); setErrors([]); setConflict(false); setApplied([])

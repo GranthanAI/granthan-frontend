@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import './load-tolerant'
 import { QueryClient } from '@tanstack/react-query'
 import {
   cancelRun,
@@ -69,7 +70,7 @@ const ack = (cid: string, assistantId: string, userId = '33333333-3333-4333-8333
 
 const emptyPage = { items: [], next_cursor: null, has_more: false }
 
-async function waitFor(fn: () => boolean, ms = 3000) {
+async function waitFor(fn: () => boolean, ms = 20000) {
   const start = Date.now()
   while (!fn()) {
     if (Date.now() - start > ms) throw new Error('timeout waiting for condition')

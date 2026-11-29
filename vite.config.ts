@@ -29,5 +29,7 @@ export default defineConfig({
     environment: 'happy-dom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // The default pool fails with EPERM on Windows; keep the default elsewhere (CI runs on Linux).
+    ...(process.platform === 'win32' ? { pool: 'vmThreads' as const, maxWorkers: 4 } : {}),
   },
 })

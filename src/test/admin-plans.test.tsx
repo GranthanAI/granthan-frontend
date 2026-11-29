@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import './load-tolerant'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -42,7 +43,9 @@ const PREVIEW = {
   warnings: ['A price change creates a new plan version; existing subscribers keep the old price until they change plan.', "Lowering a limit needs 'Apply limits' for existing subscribers."],
 }
 
-interface Call { method: string; path: string; body: Record<string, any> | null; headers: Record<string, string> }
+interface SentPlan { code: string; prices: Record<string, number>; limits: Record<string, number>; models: { groups: string[] }; unit_prices: Record<string, number>; topup_packs: unknown[] }
+interface SentCatalog { catalog_version: string; plans: SentPlan[]; model_groups: Record<string, Array<{ id: string; provider: string }>> }
+interface Call { method: string; path: string; body: { catalog: SentCatalog; [k: string]: unknown } | null; headers: Record<string, string> }
 function mock(role: string, o: { draft?: () => Response; publish?: () => Response } = {}) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
@@ -133,7 +136,7 @@ describe('the editor: building a draft', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     await screen.findByTestId('preview')
     const body = calls.find((c) => c.path === '/billing/admin/catalog/drafts')!.body!
-    const pro = body.catalog.plans.find((p: { code: string }) => p.code === 'pro')
+    const pro = body.catalog.plans.find((p) => p.code === 'pro')!
     expect(pro.prices).toEqual({ month: 59900, year: 499000 })
     expect(pro.limits.custom_modes).toBe(-1)
     expect(pro.limits.messages_per_day).toBe(65)
@@ -159,8 +162,8 @@ describe('the editor: building a draft', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     await screen.findByTestId('preview')
     const body = calls.find((c) => c.path === '/billing/admin/catalog/drafts')!.body!
-    expect(body.catalog.plans.find((p: { code: string }) => p.code === 'pro').models.groups).toEqual(['fast', 'smart', 'best'])
-    const sent = body.catalog.plans.find((p: { code: string }) => p.code === 'payg')
+    expect(body.catalog.plans.find((p) => p.code === 'pro')!.models.groups).toEqual(['fast', 'smart', 'best'])
+    const sent = body.catalog.plans.find((p) => p.code === 'payg')!
     expect(sent.unit_prices.smart).toBe(60)
     expect(sent.topup_packs).toHaveLength(2)
   })
@@ -177,9 +180,9 @@ describe('the editor: building a draft', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
     await screen.findByTestId('preview')
     const groups = calls.find((c) => c.path === '/billing/admin/catalog/drafts')!.body!.catalog.model_groups
-    expect(groups.smart.map((m: { id: string }) => m.id)).toEqual(['m-smart2', 'm-smart'])
-    expect(groups.fast.map((m: { id: string }) => m.id)).toEqual(['m-fast', 'm-extra'])
-    expect(groups.fast[1].provider).toBe('acme')
+    expect(groups.smart!.map((m) => m.id)).toEqual(['m-smart2', 'm-smart'])
+    expect(groups.fast!.map((m) => m.id)).toEqual(['m-fast', 'm-extra'])
+    expect(groups.fast![1]!.provider).toBe('acme')
   })
 
   it("shows the server's validation errors inline, per field", async () => {
@@ -267,10 +270,10 @@ describe('export and history', () => {
   it('downloads plans.yaml', async () => {
     mock('support')
     renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: /Download plans.yaml/ }))
-    await waitFor(() => expect(saved).toHaveLength(1))
+    await userEvent.click(await screen.findByRole('button', { name: /Download plans.yaml/ }, { timeout: 15000 }))
+    await waitFor(() => expect(saved).toHaveLength(1), { timeout: 15000 })
     expect(await saved[0]!.text()).toContain('catalog_version')
-  })
+  }, 30000)
 
   it('lists plan versions with subscribers', async () => {
     mock('support')

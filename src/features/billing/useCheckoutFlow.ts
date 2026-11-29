@@ -45,11 +45,13 @@ export function useCheckoutFlow(opts: {
   const last = useRef<(() => Promise<PaymentStart>) | null>(null)
   const alive = useRef(true)
   const onSuccess = useRef(opts.onSuccess)
-  onSuccess.current = opts.onSuccess
   const verifyWith = useRef(opts.verifyWith)
-  verifyWith.current = opts.verifyWith
   const email = useRef(opts.email)
-  email.current = opts.email
+  useEffect(() => {
+    onSuccess.current = opts.onSuccess
+    verifyWith.current = opts.verifyWith
+    email.current = opts.email
+  })
 
   /** Removes the message listener and the popup watcher. Safe to call repeatedly. */
   const cleanup = useCallback(() => {
