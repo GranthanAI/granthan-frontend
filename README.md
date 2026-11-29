@@ -1,3 +1,5 @@
+> **The legal pages are drafts. A lawyer should review them before launch.**
+
 # GranthanAI Frontend
 
 React + Vite + TypeScript (strict) + Tailwind CSS v4 client for the GranthanAI platform: persistent conversations,

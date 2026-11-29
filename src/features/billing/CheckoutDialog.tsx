@@ -203,6 +203,9 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
             <Alert tone="error" action={<Button size="sm" onClick={flow.retry}>Try again</Button>}>{flow.error}</Alert>
           )}
 
+          <p className="text-xs text-ink-3" data-testid="checkout-legal">
+            By paying you agree to our <a href="/terms" target="_blank" rel="noreferrer" className="underline">Terms</a>, <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Privacy Policy</a> and <a href="/refund-policy" target="_blank" rel="noreferrer" className="underline">Refund Policy</a>. Digital service: <a href="/shipping-policy" target="_blank" rel="noreferrer" className="underline">Shipping</a> · <a href="/contact" target="_blank" rel="noreferrer" className="underline">Contact</a> · <a href="/about" target="_blank" rel="noreferrer" className="underline">About</a>.
+          </p>
           <div className="flex justify-end gap-2">
             <Button onClick={onClose} disabled={flow.phase === 'verifying'}>Cancel</Button>
             <Button variant="primary" onClick={start} loading={flow.phase === 'starting'} disabled={busy || !plan || (kind !== 'subscribe' && !quote.data)}>

@@ -3,9 +3,10 @@ import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
+import { legalPlaceholderCheck } from './vite-plugins/legalPlaceholders'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), legalPlaceholderCheck()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // 127.0.0.1:3000 is in the gateway CORS dev list AND auth-service's ALLOWED_CORS_ORIGINS
   // (required for the /auth/refresh CSRF check), so it works with the stock .env files.

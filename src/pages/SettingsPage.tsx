@@ -2,8 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '@/lib/query-keys'
 import { Brain, Building2, Link2, CreditCard, FileText, Wand2, KeyRound, Monitor, Moon, Palette, Sparkles, Sun, Type, UserRound } from 'lucide-react'
 import { Alert, Button, TextField } from '@/components/ui/primitives'
@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { TextStyleSettings } from '@/components/settings/TextStyleSettings'
 import { useUiStore, type Theme } from '@/stores/ui.store'
 import { cn } from '@/lib/utils'
+import { LegalLinks } from '@/features/legal/LegalLayout'
 import { SessionsSettings } from '@/components/settings/SessionsSettings'
 import { AiPreferencesSettings } from '@/components/settings/AiPreferencesSettings'
 import { MemorySettingsPage } from '@/components/settings/MemorySettingsPage'
@@ -86,6 +87,7 @@ export function SettingsLayout() {
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-xl space-y-5 px-4 py-8">
           <Outlet />
+          <LegalLinks className="pt-4" />
         </div>
       </div>
     </div>
@@ -172,9 +174,61 @@ export function SecuritySettings() {
         </Button>
       </form>
     </Section>
+    <SignInMethods />
     <SessionsSettings />
     <DeleteAccount />
     </>
+  )
+}
+
+/** Which ways of signing in the account has. Google can be disconnected only while a password exists to fall back on. */
+export function SignInMethods() {
+  const qc = useQueryClient()
+  const me = useQuery({ queryKey: qk.me, queryFn: () => authService.me() })
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const u = me.data
+  const google = !!u?.sign_in_methods?.includes('google')
+  const hasPassword = u?.has_password !== false
+  const disconnect = async () => {
+    setError('')
+    setBusy(true)
+    try {
+      await authService.disconnectGoogle()
+      await qc.invalidateQueries({ queryKey: qk.me })
+      toast('Google disconnected', 'success')
+    } catch (e) {
+      setError(toApiError(e).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Section title="Sign-in methods" description="The ways you can sign in to GranthanAI.">
+      {me.isPending ? (
+        <p role="status" className="text-sm text-ink-2">Loading…</p>
+      ) : me.isError ? (
+        <Alert tone="error">{toApiError(me.error).message}</Alert>
+      ) : (
+        <div className="space-y-3">
+          {error && <Alert tone="error">{error}</Alert>}
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">Google</p>
+              <p className="text-xs text-ink-2" data-testid="google-state">{google ? 'Connected' : 'Not connected'}</p>
+            </div>
+            {google && (
+              <Button onClick={() => void disconnect()} disabled={!hasPassword || busy} loading={busy}>Disconnect</Button>
+            )}
+          </div>
+          {google && !hasPassword && (
+            <p className="text-xs text-ink-2">
+              Set a password first. <Link to="/forgot-password" className="font-medium text-accent hover:underline">Set one with the forgot-password flow</Link>
+            </p>
+          )}
+        </div>
+      )}
+    </Section>
   )
 }
 

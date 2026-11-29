@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { LegalLinks } from '@/features/legal/LegalLayout'
 import { Check, Minus, Sparkles } from 'lucide-react'
 import { Alert, Button, Logo, Skeleton } from '@/components/ui/primitives'
 import { CheckoutDialog, changeDirection, type CheckoutKind } from '@/features/billing/CheckoutDialog'
@@ -217,6 +218,7 @@ export function PricingPage() {
 
         <p className="mt-10 text-center text-xs text-ink-3">{PRICING_COPY.footnote}</p>
       </main>
+      <footer className="pb-10"><LegalLinks /></footer>
 
       {topup && <TopupDialog onClose={() => setTopup(false)} />}
       {checkout && <CheckoutDialog kind={checkout.kind} plan={checkout.plan} interval={interval} onClose={() => setCheckout(null)} />}

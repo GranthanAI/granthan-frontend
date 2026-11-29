@@ -18,6 +18,8 @@ import {
 import { authService } from '@/services/auth.service'
 import { afterAuthPath } from '@/features/org/pendingInvite'
 import { useAuthStore } from '@/stores/auth.store'
+import { GoogleSignIn } from '@/features/auth/GoogleSignIn'
+import { LegalLinks } from '@/features/legal/LegalLayout'
 
 function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   return (
@@ -32,6 +34,7 @@ function AuthLayout({ title, subtitle, children, footer }: { title: string; subt
           <div className="mt-5">{children}</div>
         </div>
         {footer && <p className="mt-4 text-center text-sm text-ink-2">{footer}</p>}
+        <LegalLinks className="mt-6" />
       </div>
     </div>
   )
@@ -87,6 +90,7 @@ export function LoginPage() {
       subtitle="Sign in to continue to GranthanAI."
       footer={<>New here? <Link to="/signup" className="font-medium text-accent hover:underline">Create an account</Link></>}
     >
+      <GoogleSignIn onSignedIn={() => { qc.clear(); navigate(afterAuthPath(from && from.startsWith('/') ? from : '/'), { replace: true }) }} />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {expired && !formError && <Alert tone="warn">Your session expired. Please sign in again.</Alert>}
         {flash && <Alert tone="success">{flash}</Alert>}
@@ -170,6 +174,7 @@ export function SignupPage() {
       subtitle="Start exploring conversations that remember where they came from."
       footer={<>Already have an account? <Link to="/login" className="font-medium text-accent hover:underline">Sign in</Link></>}
     >
+      <GoogleSignIn onSignedIn={() => navigate(afterAuthPath(from ?? '/'), { replace: true })} />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {formError && <Alert tone="error">{formError}</Alert>}
         <TextField label="Full name" autoComplete="name" error={form.formState.errors.full_name?.message} {...form.register('full_name')} />

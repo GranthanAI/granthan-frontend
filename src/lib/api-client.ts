@@ -126,6 +126,12 @@ export async function request<T = unknown>(path: string, opts: RequestOptions = 
     }
   }
   const body = await readBody(res)
+  if (res.status >= 500) {
+    // Loaded on demand: the Sentry SDK is large and most sessions never see a 5xx.
+    const method = opts.method ?? 'GET'
+    const correlationId = res.headers.get('X-Correlation-ID')
+    void import('./sentry').then((m) => m.reportServerResponse(method, path, res.status, correlationId)).catch(() => {})
+  }
   if (!res.ok) {
     const err = parseErrorBody(res.status, body)
     const ra = Number(res.headers.get('Retry-After'))

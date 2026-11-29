@@ -22,6 +22,10 @@ export interface User {
   last_login: string | null
   /** user | support | billing_admin | admin (auth-service). */
   role?: string
+  /** How this account can sign in, e.g. ["password", "google"] (auth-service). */
+  sign_in_methods?: string[]
+  /** False for an account created with Google that never set a password. */
+  has_password?: boolean
 }
 
 export interface MessageResult {

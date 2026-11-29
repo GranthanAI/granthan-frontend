@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { SHARE_COPY } from '@/content/quickwins'
+import { LegalLinks } from '@/features/legal/LegalLayout'
 import { ApiError } from '@/lib/errors'
 import { qk } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
@@ -127,6 +128,7 @@ export function PublicSharePage() {
           </main>
         </div>
       )}
+      <footer className="pb-8"><LegalLinks /></footer>
     </div>
   )
 }

@@ -12,6 +12,7 @@ import {
 import { ConversationPage, NewChatPage } from '@/pages/ChatPages'
 import { authService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
+import { LEGAL_PAGES, LegalPage } from '@/features/legal/LegalLayout'
 import { peekAfterAuthPath } from '@/features/org/pendingInvite'
 
 const settingsPage = <K extends string>(name: K) =>
@@ -83,6 +84,8 @@ export const routes = [
   { path: '/join/:token', element: <JoinRoute /> },
   // A shared snapshot: public, read-only, no auth guard and no app shell.
   { path: '/s/:token', element: <Suspense fallback={<FullScreenLoader />}><PublicSharePage /></Suspense> },
+  // Business pages (Razorpay checks these): public, no auth guard, no app shell.
+  ...LEGAL_PAGES.map((p) => ({ path: p.path, element: <LegalPage slug={p.slug} /> })),
   { path: '/pricing', element: <Suspense fallback={<FullScreenLoader />}><PricingPage /></Suspense> },
   {
     element: <PublicOnly />,
