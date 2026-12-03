@@ -1,7 +1,7 @@
 import { API_BASE_URL } from '@/lib/config'
 
 /** The origin of the API gateway: the only origin the payment simulator popup is served from. */
-export const API_ORIGIN = new URL(API_BASE_URL).origin
+export const API_ORIGIN = new URL(API_BASE_URL, window.location.origin).origin // relative in tunnel mode (/api/v1)
 
 export const SIM_SOURCE = 'granthan-sim-checkout'
 export const RAZORPAY_SRC = 'https://checkout.razorpay.com/v1/checkout.js'

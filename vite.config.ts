@@ -5,13 +5,27 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { legalPlaceholderCheck } from './vite-plugins/legalPlaceholders'
 
+// Tunnel mode (`npm run dev:tunnel`, see .env.tunnel): the browser only talks to this server and /api is forwarded to the
+// gateway, so one ngrok tunnel on port 3000 is enough. In normal local mode the browser still calls the gateway directly and
+// this proxy is simply not used. The Origin header is set to the dev origin the gateway and auth-service already allow.
+const tunnelProxy = {
+  '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true, headers: { origin: 'http://127.0.0.1:3000' } },
+}
+const ngrokHosts = ['.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.io']
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), legalPlaceholderCheck()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // 127.0.0.1:3000 is in the gateway CORS dev list AND auth-service's ALLOWED_CORS_ORIGINS
   // (required for the /auth/refresh CSRF check), so it works with the stock .env files.
-  server: { host: '127.0.0.1', port: 3000, strictPort: true },
-  preview: { host: '127.0.0.1', port: 3000, strictPort: true },
+  server: {
+  host: '127.0.0.1',
+  port: 3000,
+  strictPort: true,
+  proxy: tunnelProxy,
+  allowedHosts: ngrokHosts,
+},
+preview: { host: '127.0.0.1', port: 3000, strictPort: true, proxy: tunnelProxy, allowedHosts: ngrokHosts },
   build: {
     sourcemap: false,
     chunkSizeWarningLimit: 700, // the markdown chunk is lazy-loaded with the first assistant message
