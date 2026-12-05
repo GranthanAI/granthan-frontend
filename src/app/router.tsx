@@ -43,6 +43,7 @@ const MemorySettingsPage = settingsPage('MemorySettingsPage')
 const DocumentsSettings = settingsPage('DocumentsSettings')
 const CustomModesSettings = settingsPage('CustomModesSettings')
 const BillingSettings = settingsPage('BillingSettings')
+const ConnectorsSettings = lazy(() => import('@/features/connectors/ConnectorsSettings').then((m) => ({ default: m.ConnectorsSettings })))
 const OrganisationSettings = settingsPage('OrganisationSettings')
 
 /** Restores the session once on first load from the HttpOnly refresh cookie. */
@@ -142,6 +143,7 @@ export const routes = [
               { path: 'custom-modes', element: <Suspense fallback={null}><CustomModesSettings /></Suspense> },
               { path: 'memory', element: <Suspense fallback={null}><MemorySettingsPage /></Suspense> },
               { path: 'documents', element: <Suspense fallback={null}><DocumentsSettings /></Suspense> },
+              { path: 'connectors', element: <Suspense fallback={null}><ConnectorsSettings /></Suspense> },
               { path: 'shared-links', element: <Suspense fallback={null}><SharedLinksSettings /></Suspense> },
               { path: 'billing', element: <Suspense fallback={null}><BillingSettings /></Suspense> },
               { path: 'organisation', element: <Suspense fallback={null}><OrganisationSettings /></Suspense> },

@@ -7,7 +7,8 @@ export type Block =
   | { type: 'text'; content: string }
   | { type: 'mermaid'; source: string; title?: string }
   | { type: 'manim'; spec: Record<string, unknown> }
-  | { type: 'pending'; kind: 'mermaid' | 'manim' } // fence still open (streaming)
+  | { type: 'pending'; kind: 'mermaid' | 'manim' | 'action' } // fence still open (streaming)
+  | { type: 'action'; actionId: string } // ```connectoraction {"action_id": "<uuid>"}: an approval card, never counted in MAX_BLOCKS
   | { type: 'invalid'; kind: 'mermaid' | 'manim'; original: string; reason: 'malformed' | 'too_large' | 'empty' | 'limit' }
 
 export const MAX_BLOCKS = 5
@@ -15,6 +16,7 @@ export const MAX_MERMAID_CHARS = 6000
 export const MAX_MANIM_CHARS = 4000
 
 const OPEN = /^ {0,3}(`{3,}|~{3,})\s*([A-Za-z]+)?[^`\n]*$/
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const VISUAL = /^ {0,3}(`{3,}|~{3,})\s*(mermaid|manim)\b/im
 
 export function hasVisualFence(content: string): boolean {
@@ -43,6 +45,36 @@ export function splitBlocks(content: string, maxBlocks = MAX_BLOCKS): Block[] {
       continue
     }
     const lang = m?.[2]?.toLowerCase()
+    if (m && lang === 'connectoraction') {
+      const fence = m[1] ?? '```'
+      let end = -1
+      for (let j = i + 1; j < lines.length; j++) {
+        const t = (lines[j] ?? '').trim()
+        if (t.startsWith(fence.charAt(0).repeat(fence.length)) && new Set(t).size === 1) {
+          end = j
+          break
+        }
+      }
+      if (end === -1) {
+        flush()
+        blocks.push({ type: 'pending', kind: 'action' })
+        return blocks
+      }
+      let id: string | null = null
+      try {
+        const v = JSON.parse(lines.slice(i + 1, end).join('\n')) as unknown
+        const raw = v && typeof v === 'object' ? (v as Record<string, unknown>).action_id : null
+        if (typeof raw === 'string' && UUID.test(raw)) id = raw.toLowerCase()
+      } catch {
+        /* not JSON: shown as plain text below */
+      }
+      if (id) {
+        flush()
+        blocks.push({ type: 'action', actionId: id })
+      } else buf.push(...lines.slice(i, end + 1))
+      i = end
+      continue
+    }
     if (!m || (lang !== 'mermaid' && lang !== 'manim')) {
       if (m) inOtherFence = m[1] ?? null // an ordinary code block: its contents are never interpreted as visuals
       buf.push(line)

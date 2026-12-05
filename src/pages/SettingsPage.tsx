@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '@/lib/query-keys'
-import { Brain, Building2, Link2, CreditCard, FileText, Wand2, KeyRound, Monitor, Moon, Palette, Sparkles, Sun, Type, UserRound } from 'lucide-react'
+import { Brain, Building2, Link2, Plug, CreditCard, FileText, Wand2, KeyRound, Monitor, Moon, Palette, Sparkles, Sun, Type, UserRound } from 'lucide-react'
 import { Alert, Button, TextField } from '@/components/ui/primitives'
 import { Dialog, toast } from '@/components/ui/overlays'
 import { toApiError } from '@/lib/errors'
@@ -43,6 +43,7 @@ export const SETTINGS_PAGES = [
   { path: 'custom-modes', label: 'Custom modes', icon: Wand2 },
   { path: 'memory', label: 'Memory', icon: Brain },
   { path: 'documents', label: 'Documents', icon: FileText },
+  { path: 'connectors', label: 'Connectors', icon: Plug },
   { path: 'shared-links', label: 'Shared links', icon: Link2 },
   { path: 'billing', label: 'Billing', icon: CreditCard },
   { path: 'organisation', label: 'Organisation', icon: Building2 },

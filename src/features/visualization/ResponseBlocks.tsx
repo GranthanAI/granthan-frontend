@@ -4,6 +4,7 @@ import { splitBlocks } from './blocks'
 import { DEFAULT_CONFIG, vizService } from './service'
 import { MermaidBlock } from './MermaidBlock'
 import { ManimBlock } from './ManimBlock'
+import { ActionCard } from '@/features/connectors/ActionCard'
 
 const Markdown = lazy(() => import('@/components/chat/Markdown'))
 
@@ -31,6 +32,8 @@ export function ResponseBlocks({ content, streaming }: { content: string; stream
               <Markdown content={b.content} scope={String(i)} />
             </Suspense>
           )
+        if (b.type === 'action') return <ActionCard key={`${i}:${b.actionId}`} actionId={b.actionId} />
+        if (b.type === 'pending' && b.kind === 'action') return null
         if (b.type === 'pending' || (streaming && (b.type === 'mermaid' || b.type === 'manim'))) {
           const kind = b.type === 'pending' ? b.kind : b.type
           return (

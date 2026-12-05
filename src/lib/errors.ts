@@ -110,13 +110,17 @@ export function parseErrorBody(status: number, body: unknown): ApiError {
       const d = billingDenialOf(denied)!
       return new ApiError(kind, d.message || 'Billing is temporarily unavailable. Please try again shortly.', status, {}, denied)
     }
-    return new ApiError(
+    const err = new ApiError(
       kind,
       status === 503
         ? 'A required service is temporarily unavailable. Please try again shortly.'
         : 'Something went wrong on our side. Please try again.',
       status,
     )
+    // The machine code of a problem+json body is still useful for 5xx (connector-service: APP_UNAVAILABLE).
+    const c5 = body && typeof body === 'object' ? (body as Record<string, unknown>).code : undefined
+    if (typeof c5 === 'string') err.code = c5
+    return err
   }
   let message = ''
   const fields: Record<string, string> = {}

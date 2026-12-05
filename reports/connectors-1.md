@@ -1,0 +1,8 @@
+# Connectors 1
+
+- Service/types: `src/services/connector.service.ts`, `src/types/connectors.ts`. Every write carries an Idempotency-Key; the hooks keep one key per user action (connect:app, reconnect:id, approve:id, deny:id) and drop it on success or a definite 4xx, so only a retry of the same failed action reuses it.
+- Settings: `src/features/connectors/` (hooks, messages, AppGlyph, ConnectorsSettings). Route `/settings/connectors` (lazy, under /settings) and a "Connectors" nav entry (Plug icon) after Documents. Landing `?connected=` / `?error=` is read once, shown as a notice, and the query is removed with `navigate(..., {replace: true})`. USER_DELETED uses the existing deleted-account sign-out (endSession + login notice). "X of Y apps connected" only when `limits_known` and `connections_allowed` is a number. Last-used date comes from GET /connectors/connections.
+- Approval card: `blocks.ts` recognises ```connectoraction (valid UUID only, else plain text; open fence is `pending/action` and renders nothing; not counted in MAX_BLOCKS; `hasVisualFence` includes it so stored messages re-render). `ActionCard.tsx` shows only API data, polls every 2 s while pending/approved, labelled region plus an always-mounted polite status line.
+- One shared change: `parseErrorBody` in `src/lib/errors.ts` now also keeps the problem+json `code` on 5xx responses (needed for APP_UNAVAILABLE, which the gateway sends as 503). Messages and kinds are unchanged.
+- Tests: `src/test/connectors.test.tsx` (38 tests, fetch mocked, no live calls).
+- Dev server: `npm run dev` on http://127.0.0.1:3000 (page at /settings/connectors).
