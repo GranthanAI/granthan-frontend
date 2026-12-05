@@ -44,8 +44,15 @@ describe('protected routing', () => {
 })
 
 describe('login form', () => {
-  beforeEach(() => useAuthStore.setState({ status: 'anonymous', accessToken: null, user: null }))
-  afterEach(() => vi.restoreAllMocks())
+  beforeEach(() => {
+    // Hermetic: a developer's local .env may set VITE_GOOGLE_CLIENT_ID, which mounts the Google button (and its own alert) here.
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '')
+    useAuthStore.setState({ status: 'anonymous', accessToken: null, user: null })
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
 
   it('shows inline validation without calling the API', async () => {
     const login = vi.spyOn(authService, 'login')
