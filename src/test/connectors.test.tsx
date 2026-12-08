@@ -46,11 +46,12 @@ function wrap(ui: React.ReactNode, path = '/settings/connectors') {
 
 let assign: ReturnType<typeof vi.fn>
 beforeEach(() => {
+  vi.stubEnv('VITE_ENABLE_CONNECTORS', 'true') // these tests cover the feature itself; the flag-off behaviour is in connectors-flag.test.tsx
   useAuthStore.getState().setSession('tok', { id: 'u1', email: 'a@b.c', full_name: 'A', is_email_verified: true, status: 'ACTIVE' } as never)
   assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
 })
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 function serve(apps: unknown[], o: Record<string, unknown> = {}, conns: unknown[] = []) {
   handler = (c) => {

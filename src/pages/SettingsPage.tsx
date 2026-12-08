@@ -14,6 +14,7 @@ import { authService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { TextStyleSettings } from '@/components/settings/TextStyleSettings'
 import { useUiStore, type Theme } from '@/stores/ui.store'
+import { connectorsEnabled } from '@/lib/config'
 import { cn } from '@/lib/utils'
 import { LegalLinks } from '@/features/legal/LegalLayout'
 import { SessionsSettings } from '@/components/settings/SessionsSettings'
@@ -68,7 +69,7 @@ export function SettingsLayout() {
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <nav aria-label="Settings" className="shrink-0 border-b border-line md:w-52 md:border-b-0 md:border-r">
         <ul className="flex gap-1 overflow-x-auto p-2 md:flex-col md:p-3">
-          {SETTINGS_PAGES.map(({ path, label, icon: Icon }) => (
+          {SETTINGS_PAGES.filter((p) => p.path !== 'connectors' || connectorsEnabled()).map(({ path, label, icon: Icon }) => (
             <li key={path} className="shrink-0">
               <NavLink
                 to={`/settings/${path}`}

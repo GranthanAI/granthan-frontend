@@ -10,6 +10,11 @@ export const API_BASE_URL = (
 /** Where "Contact support" goes (mailto:): VITE_SUPPORT_EMAIL, read when asked. Empty = no address configured, no link shown. */
 export const supportEmail = (): string => ((import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) ?? '').trim()
 
+/** Connected apps (GitHub, Notion): VITE_ENABLE_CONNECTORS, read when asked. Off (the default) hides the Connectors settings page and its
+ * navigation entry; the backend has its own switch (llm-service ENABLE_CONNECTORS). Accepts true/1/yes/on. */
+export const connectorsEnabled = (): boolean =>
+  /^(true|1|yes|on)$/i.test(((import.meta.env.VITE_ENABLE_CONNECTORS as string | undefined) ?? '').trim())
+
 export const REQUEST_TIMEOUT_MS = 30_000
 
 /** File Service policy (file-service ALLOWED_EXTENSIONS / MAX_UPLOAD_SIZE_BYTES; see BACKEND_FOR_FRONTEND.md section 9). */

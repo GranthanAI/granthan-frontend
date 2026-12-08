@@ -10,6 +10,7 @@ import {
   VerifyEmailPage,
 } from '@/pages/AuthPages'
 import { ConversationPage, NewChatPage } from '@/pages/ChatPages'
+import { connectorsEnabled } from '@/lib/config'
 import { authService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { LEGAL_PAGES, LegalPage } from '@/features/legal/LegalLayout'
@@ -79,7 +80,8 @@ function JoinRoute() {
   return <Suspense fallback={<FullScreenLoader />}><JoinPage signedIn={status === 'authenticated'} restoring={status === 'loading'} /></Suspense>
 }
 
-export const routes = [
+/** Built per call so the VITE_ENABLE_CONNECTORS switch is read when the router is made (and can be exercised in tests). */
+export const buildRoutes = () => [
   // Public: reachable signed in and signed out (not under PublicOnly, which would bounce signed-in users).
   // Public: the invitation preview needs no session; Join itself does.
   { path: '/join/:token', element: <JoinRoute /> },
@@ -143,7 +145,10 @@ export const routes = [
               { path: 'custom-modes', element: <Suspense fallback={null}><CustomModesSettings /></Suspense> },
               { path: 'memory', element: <Suspense fallback={null}><MemorySettingsPage /></Suspense> },
               { path: 'documents', element: <Suspense fallback={null}><DocumentsSettings /></Suspense> },
-              { path: 'connectors', element: <Suspense fallback={null}><ConnectorsSettings /></Suspense> },
+              // Lean mode (VITE_ENABLE_CONNECTORS off): the page is not registered and the old URL lands on /settings.
+              connectorsEnabled()
+                ? { path: 'connectors', element: <Suspense fallback={null}><ConnectorsSettings /></Suspense> }
+                : { path: 'connectors', element: <Navigate to="/settings" replace /> },
               { path: 'shared-links', element: <Suspense fallback={null}><SharedLinksSettings /></Suspense> },
               { path: 'billing', element: <Suspense fallback={null}><BillingSettings /></Suspense> },
               { path: 'organisation', element: <Suspense fallback={null}><OrganisationSettings /></Suspense> },
@@ -159,4 +164,6 @@ export const routes = [
   { path: '*', element: <Navigate to="/" replace /> },
 ]
 
-export const createRouter = () => createBrowserRouter(routes)
+export const routes = buildRoutes()
+
+export const createRouter = () => createBrowserRouter(buildRoutes())

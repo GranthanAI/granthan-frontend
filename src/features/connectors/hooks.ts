@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { connectorsEnabled } from '@/lib/config'
 import { ApiError, toApiError } from '@/lib/errors'
 import { uuid } from '@/lib/utils'
 import { connectorService } from '@/services/connector.service'
@@ -33,8 +34,8 @@ const guard = <T,>(scope: string, fn: (key: string) => Promise<T>) =>
     throw e
   })
 
-export const useConnectorApps = () => useQuery({ queryKey: ck.apps, queryFn: ({ signal }) => connectorService.apps(signal), retry: false })
-export const useConnections = () => useQuery({ queryKey: ck.connections, queryFn: ({ signal }) => connectorService.connections(signal), retry: false })
+export const useConnectorApps = () => useQuery({ queryKey: ck.apps, queryFn: ({ signal }) => connectorService.apps(signal), retry: false, enabled: connectorsEnabled() })
+export const useConnections = () => useQuery({ queryKey: ck.connections, queryFn: ({ signal }) => connectorService.connections(signal), retry: false, enabled: connectorsEnabled() })
 
 function useInvalidate() {
   const qc = useQueryClient()
@@ -54,6 +55,7 @@ export function useConnectorAction(id: string) {
     queryKey: ck.action(id),
     queryFn: ({ signal }) => connectorService.action(id, signal),
     retry: false,
+    enabled: connectorsEnabled(),
     refetchInterval: (q) => {
       const s = q.state.data?.status
       return s === 'pending' || s === 'approved' ? POLL_MS : false
