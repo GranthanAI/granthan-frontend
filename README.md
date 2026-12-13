@@ -39,8 +39,34 @@ Requires Node ≥ 22. (`npm install` may print `EBADENGINE` warnings on 22.11; t
 | `npm run dev` | Dev server on 127.0.0.1:3000 |
 | `npm run build` | Type-check (`tsc -b`) + production build to `dist/` |
 | `npm run preview` | Serve the production build on 127.0.0.1:3000 |
+| `npm run dev:tunnel` | Build in tunnel mode and serve it on 127.0.0.1:3000 with `/api` forwarded to the gateway (step 1 of the ngrok tunnel, see below) |
+| `npm run tunnel` | Open the public ngrok URL for port 3000 (step 2 of the ngrok tunnel, see below) |
 | `npm run typecheck` / `npm run lint` / `npm run format` | TypeScript, ESLint, Prettier |
 | `npm test` | Vitest + Testing Library (happy-dom). Run single files (`npx vitest run src/test/<file>.test.tsx`); on Windows start from a shell whose working directory has an upper-case drive letter (`C:/...`), otherwise Vitest fails in its setup file |
+
+### Public URL with ngrok
+
+Two terminals, in this order (the gateway and the other services must already be running, `make start` from the repo root):
+
+```bash
+# terminal 1: production build in tunnel mode, served on 127.0.0.1:3000 (the browser calls /api on the same origin
+# and this server forwards it to the gateway on 127.0.0.1:8080, so one tunnel on port 3000 is enough)
+npm run dev:tunnel
+
+# terminal 2: the tunnel (ngrok prints the public https URL, open that URL instead of 127.0.0.1:3000)
+npm run tunnel
+```
+
+`npm run tunnel` runs `ngrok http 127.0.0.1:3000` with the config in `../tools/ngrok/` (`ngrok.exe` and `ngrok.yml` with the authtoken
+live there, outside this repo). The equivalent command from the repo root:
+
+```bash
+tools/ngrok/ngrok.exe http 127.0.0.1:3000 --config tools/ngrok/ngrok.yml
+```
+
+Extra arguments are passed through, for example `npm run tunnel -- --url your-name.ngrok-free.app` for a fixed domain. `dev:tunnel` reads
+`.env.tunnel` (`VITE_API_BASE_URL=/api/v1`) instead of `.env`. After changing code run `npm run dev:tunnel` again: it serves a build, it
+does not hot-reload.
 
 ## Architecture
 
