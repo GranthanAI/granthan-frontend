@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BillingSettings } from '@/components/settings/BillingSettings'
 import { BillingNotice } from '@/components/billing/BillingNotice'
-import { CheckoutDialog, quoteCopy } from '@/features/billing/CheckoutDialog'
+import { Checkout, quoteCopy } from '@/features/billing/CheckoutDialog'
 import { fieldErrors, gstinError } from '@/lib/gstin'
 import { parseErrorBody } from '@/lib/errors'
 import { useAuthStore } from '@/stores/auth.store'
@@ -72,7 +72,7 @@ describe('plan change and resume copy comes from the server quote', () => {
 
   it('the dialog asks billing for the numbers (it never computes them) and the button carries the quoted amount', async () => {
     const calls = mock({ quote: q({ amount_due_now_paise: 123400, refund_paise: 5000 }) })
-    wrap(<CheckoutDialog kind="change" plan={maxPlan} interval="month" onClose={() => {}} />)
+    wrap(<Checkout kind="change" plan={maxPlan} interval="month" onClose={() => {}} />)
     expect(await screen.findByTestId('change-copy')).toHaveTextContent("You'll pay ₹1,234 now for a new period; ₹50 for unused days goes back")
     expect(screen.getByRole('button', { name: 'Pay ₹1,234' })).toBeEnabled()  // not the catalog price ₹1,499
     const preview = calls.find((c) => c.path === '/billing/subscription/change/preview')!
@@ -82,7 +82,7 @@ describe('plan change and resume copy comes from the server quote', () => {
 
   it('resume previews through /subscription/resume/preview', async () => {
     const calls = mock({ quote: q({ kind: 'resume', amount_due_now_paise: 0, refund_paise: 0, effective_at: '2026-12-15T10:00:00+05:30' }) })
-    wrap(<CheckoutDialog kind="resume" interval="month" onClose={() => {}} />)
+    wrap(<Checkout kind="resume" interval="month" onClose={() => {}} />)
     expect(await screen.findByTestId('change-copy')).toHaveTextContent('15 Dec 2026')
     expect(calls.some((c) => c.path === '/billing/subscription/resume/preview')).toBe(true)
   })
@@ -96,7 +96,7 @@ describe('plan change and resume copy comes from the server quote', () => {
       if (path === '/auth/me') return json(200, { id: 'u', email: 'a@example.com', is_email_verified: true, status: 'ACTIVE' })
       return json(200, { states: [], billing_email: null })
     }))
-    wrap(<CheckoutDialog kind="change" plan={proPlan} interval="month" onClose={() => {}} />)
+    wrap(<Checkout kind="change" plan={proPlan} interval="month" onClose={() => {}} />)
     expect(await screen.findByText('You are already on this plan.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /pay|schedule/i })).toBeDisabled()
   })
@@ -105,7 +105,7 @@ describe('plan change and resume copy comes from the server quote', () => {
 describe('the GST state list comes from the API', () => {
   it('the checkout dialog lists exactly what billing returns and prefills from the saved profile', async () => {
     mock({ profile: { billing_email: 'acme@example.com', state_code: '27', state_name: 'Maharashtra', gstin: '27ABCDE1234F1Z5', legal_name: 'Acme' } })
-    wrap(<CheckoutDialog kind="subscribe" plan={proPlan} interval="month" onClose={() => {}} />)
+    wrap(<Checkout kind="subscribe" plan={proPlan} interval="month" onClose={() => {}} />)
     const select = (await screen.findByRole('combobox')) as HTMLSelectElement
     await waitFor(() => expect(select.value).toBe('27'))
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Select your state…', 'Bihar (10)', 'Maharashtra (27)', 'Karnataka (29)'])

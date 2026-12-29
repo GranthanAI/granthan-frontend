@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BillingSettings } from '@/components/settings/BillingSettings'
 import { CreditsSettings } from '@/components/settings/CreditsSettings'
 import { PlanEditorPage } from '@/features/admin/PlanEditorPage'
-import { CheckoutDialog } from '@/features/billing/CheckoutDialog'
+import { Checkout } from '@/features/billing/CheckoutDialog'
 import { TopupDialog } from '@/features/billing/TopupDialog'
 import { PricingPage } from '@/pages/PricingPage'
 import { useAuthStore } from '@/stores/auth.store'
@@ -74,7 +74,7 @@ const screens: Array<{ name: string; ui: () => React.ReactElement; ready: () => 
     registeredText: ['All prices are in Indian rupees and include GST.', 'Includes GST', 'Prices include GST.'],
   },
   {
-    name: 'checkout dialog', ui: () => <CheckoutDialog kind="subscribe" plan={pro} interval="month" onClose={() => {}} />,
+    name: 'checkout dialog', ui: () => <Checkout kind="subscribe" plan={pro} interval="month" onClose={() => {}} />,
     ready: () => screen.findByRole('option', { name: /Bihar/ }),
     registeredText: ['incl. GST', 'GSTIN (optional)', 'Add it to get a GST invoice in your business name.'],
   },
@@ -127,14 +127,14 @@ describe('an unregistered seller, checkout and saved details', () => {
       if (path === '/auth/me') return json(200, { id: 'u', email: 'a@example.com', is_email_verified: true, status: 'ACTIVE' })
       return json(404, {})
     }))
-    wrap(<CheckoutDialog kind="subscribe" plan={pro} interval="month" onClose={() => {}} />)
+    wrap(<Checkout kind="subscribe" plan={pro} interval="month" onClose={() => {}} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Pay ₹499' }))
     expect(await screen.findByText('Choose your state.')).toBeInTheDocument()
   })
 
   it('a GSTIN saved earlier that no longer fits the state is dropped, so the hidden field cannot block', async () => {
     const calls = mock(false, { gstin: '10ABCDE1234F1Z5', legal_name: 'Acme' })
-    wrap(<CheckoutDialog kind="subscribe" plan={pro} interval="month" onClose={() => {}} />)
+    wrap(<Checkout kind="subscribe" plan={pro} interval="month" onClose={() => {}} />)
     await screen.findByRole('option', { name: /Bihar/ })
     await waitFor(() => expect(screen.getByLabelText('State (place of supply)')).toHaveValue('27'))
     await userEvent.click(screen.getByRole('button', { name: 'Pay ₹499' }))

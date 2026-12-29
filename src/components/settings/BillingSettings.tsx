@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { Alert, Button, Skeleton, TextField, buttonClass } from '@/components/ui/primitives'
 import { ConfirmDialog, toast } from '@/components/ui/overlays'
 import { SettingsSection } from '@/components/settings/controls'
-import { CheckoutDialog } from '@/features/billing/CheckoutDialog'
 import { CreditsSettings } from '@/components/settings/CreditsSettings'
 import { WhatsIncluded } from '@/components/billing/WhatsIncluded'
 import { invalidateBilling, useBillingMe, useBillingProfile, useGstRegistered, useGstStates, useInvoices, usePlans } from '@/features/billing/hooks'
@@ -14,6 +13,7 @@ import { toApiError, errorMessage } from '@/lib/errors'
 import { fieldErrors, gstinError, hiddenGstin } from '@/lib/gstin'
 import { qk } from '@/lib/query-keys'
 import { formatIstDate, formatLimit, formatPaise } from '@/lib/format'
+import { youtubeEnabled } from '@/lib/config'
 import { billingService } from '@/services/billing.service'
 import { isCreditNote, type BillingMe, type Invoice } from '@/types/billing'
 
@@ -33,7 +33,7 @@ export function BillingSettings() {
   const me = meQuery.data
   const plans = usePlans().data
   const gst = useGstRegistered()
-  const [resuming, setResuming] = useState(false)
+  const navigate = useNavigate()
   const [confirmCancel, setConfirmCancel] = useState(false)
   const qc = useQueryClient()
 
@@ -64,11 +64,12 @@ export function BillingSettings() {
 
   return (
     <>
-      <SettingsSection title="Billing" description={`Your plan, how it renews, and your invoices.${gst ? ' Prices include GST.' : ''}`}>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm" data-testid="plan-summary">
+      <SettingsSection title="Billing" description={`Your plan, how it renews, and your ${gst ? 'invoices' : 'receipts'}.${gst ? ' Prices include GST.' : ''}`}>
+        <div className="space-y-5 rounded-[28px] bg-surface p-6 sm:p-8">
+        <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-2 text-sm" data-testid="plan-summary">
           <dt className="text-ink-3">Plan</dt>
-          <dd className="font-medium">
-            {cap(me.plan.code)}
+          <dd>
+            <span className="text-4xl font-medium tracking-[-0.032em]">{cap(me.plan.code)}</span>
             {paid && me.plan.interval && <span className="font-normal text-ink-2"> · {me.plan.interval === 'year' ? 'yearly' : 'monthly'}{price != null && ` · ${formatPaise(price)}`}</span>}
           </dd>
           <dt className="text-ink-3">Status</dt>
@@ -105,10 +106,20 @@ export function BillingSettings() {
           <Link to="/pricing" className={buttonClass()}>
             {paid ? 'Change plan' : 'Upgrade'}
           </Link>
-          {paid && ending && <Button onClick={() => setResuming(true)}>Resume</Button>}
+          {paid && ending && <Button onClick={() => navigate(`/checkout?kind=resume&interval=${me.plan.interval ?? 'month'}`)}>Resume</Button>}
           {paid && !ending && <Button variant="danger" onClick={() => { cancel.reset(); setConfirmCancel(true) }}>Cancel subscription</Button>}
         </div>
         {ending && paid && <p className="text-sm text-ink-2">Your plan ends on {until}. Resume to keep it.</p>}
+        {me.status === 'suspended' && (
+          <Alert tone="error">Your plan is suspended because the payment could not be collected.</Alert>
+        )}
+        {me.pending_change && (
+          <p className="text-sm text-ink-2">
+            Your plan changes to {cap(me.pending_change.plan_code)}{until ? ` on ${until}` : ''}. Until then nothing changes.
+          </p>
+        )}
+        </div>
+        <Usage me={me} />
       </SettingsSection>
 
       <BillingDetails />
@@ -137,8 +148,33 @@ export function BillingSettings() {
         loading={cancel.isPending}
         error={cancel.isError ? errorMessage(cancel.error) : null}
       />
-      {resuming && <CheckoutDialog kind="resume" interval={me.plan.interval ?? 'month'} onClose={() => setResuming(false)} />}
     </>
+  )
+}
+
+/** Meters for what billing reports as used, against the plan's limit. No number from billing, no meter. */
+function Usage({ me }: { me: BillingMe }) {
+  const meters = [
+    ['Messages today', me.usage_today?.total, me.limits.messages_per_day],
+    ['Advanced answers today', me.usage_today?.best, me.limits.best_per_day],
+    ...(youtubeEnabled() ? [['YouTube videos this month', me.usage_month?.youtube_videos, me.limits.youtube_per_month] as const] : []),
+  ].filter((m): m is [string, number, number] => typeof m[1] === 'number' && typeof m[2] === 'number' && m[2] > 0)
+  if (!meters.length) return null
+  return (
+    <div>
+      <h3 className="text-lg font-medium">Usage</h3>
+      <ul className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+        {meters.map(([label, used, limit]) => (
+          <li key={label}>
+            <p className="flex justify-between gap-3 text-sm"><span className="text-ink-2">{label}</span><span className="font-semibold">{formatLimit(used)} of {formatLimit(limit)}</span></p>
+            <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(used, limit)} className="mt-2 h-1 overflow-hidden rounded-full bg-surface-2">
+              <div className={used >= limit * 0.8 ? 'h-full bg-warn' : 'h-full bg-ink'} style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-ink-3">Daily numbers reset at midnight, Indian time.</p>
+    </div>
   )
 }
 
@@ -156,6 +192,7 @@ function Limit({ label, value }: { label: string; value: number }) {
 
 /** Tax invoices and credit notes are different documents: listed separately. */
 function Invoices() {
+  const gst = useGstRegistered()
   const q = useInvoices()
   const [downloading, setDownloading] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -179,11 +216,11 @@ function Invoices() {
 
   return (
     <>
-      <SettingsSection title="Invoices">
+      <SettingsSection title={gst ? 'Invoices' : 'Receipts'}>
         {q.isPending && <Skeleton className="h-12 w-full" />}
-        {q.isError && <Alert tone="error" action={<Button size="sm" onClick={() => void q.refetch()}>Retry</Button>}>Could not load invoices. {errorMessage(q.error)}</Alert>}
+        {q.isError && <Alert tone="error" action={<Button size="sm" onClick={() => void q.refetch()}>Retry</Button>}>Could not load {gst ? 'invoices' : 'receipts'}. {errorMessage(q.error)}</Alert>}
         {error && <Alert tone="error">{error}</Alert>}
-        {q.isSuccess && <Table rows={invoices} empty="No invoices yet." onDownload={download} busy={downloading} />}
+        {q.isSuccess && <Table rows={invoices} empty={gst ? 'No invoices yet.' : 'No receipts yet.'} onDownload={download} busy={downloading} />}
       </SettingsSection>
       <SettingsSection title="Credit notes" description="Issued when part of a payment is refunded.">
         {q.isSuccess && <Table rows={notes} empty="No credit notes." onDownload={download} busy={downloading} credit />}
@@ -195,9 +232,9 @@ function Invoices() {
 function Table({ rows, empty, onDownload, busy, credit }: { rows: Invoice[]; empty: string; onDownload: (i: Invoice) => void; busy: string | null; credit?: boolean }) {
   if (!rows.length) return <p className="text-sm text-ink-3">{empty}</p>
   return (
-    <ul className="divide-y divide-line rounded-lg border border-line">
+    <ul className="divide-y divide-line border-y border-line">
       {rows.map((i) => (
-        <li key={i.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+        <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
           <div className="min-w-0">
             <p className="font-medium">{i.number}</p>
             <p className="text-xs text-ink-3">
@@ -207,8 +244,8 @@ function Table({ rows, empty, onDownload, busy, credit }: { rows: Invoice[]; emp
           </div>
           <div className="flex shrink-0 items-center gap-3">
             <span className="font-medium">{credit ? `-${formatPaise(i.total_paise)}` : formatPaise(i.total_paise)}</span>
-            <Button size="sm" onClick={() => onDownload(i)} disabled={!i.pdf_ready} loading={busy === i.id} aria-label={`Download PDF ${i.number}`} title={i.pdf_ready ? 'Download PDF' : 'The PDF is still being prepared'}>
-              <Download className="size-3.5" aria-hidden /> PDF
+            <Button size="sm" variant="ghost" className="text-accent" onClick={() => onDownload(i)} disabled={!i.pdf_ready} loading={busy === i.id} aria-label={`Download PDF ${i.number}`} title={i.pdf_ready ? 'Download PDF' : 'The PDF is still being prepared'}>
+              <Download className="size-3.5" aria-hidden /> Download
             </Button>
           </div>
         </li>
@@ -241,7 +278,7 @@ function BillingDetails() {
     onSuccess: (p) => {
       qc.setQueryData(qk.billingProfile, p)
       setServer({})
-      toast('Billing details saved. They apply to future invoices.', 'success')
+      toast(`Billing details saved. They apply to future ${gst ? 'invoices' : 'receipts'}.`, 'success')
     },
     onError: (e) => setServer(fieldErrors(toApiError(e).problemErrors)),
   })
@@ -251,7 +288,7 @@ function BillingDetails() {
   const valid = !!email.trim() && !emailErr && !!stateCode && !gErr && !nameErr
 
   return (
-    <SettingsSection title="Billing details" description="Used on your invoices. A change applies to future invoices only; invoices already issued keep the details they were issued with.">
+    <SettingsSection title="Billing details" description={gst ? 'Used on your invoices. A change applies to future invoices only; invoices already issued keep the details they were issued with.' : 'Used on your receipts. A change applies to future receipts only; receipts already issued keep the details they were issued with.'}>
       {profile.isPending ? (
         <Skeleton className="h-24 w-full" />
       ) : (
@@ -267,7 +304,7 @@ function BillingDetails() {
             {server.state_code && <span role="alert" className="mt-1 block text-xs text-danger">{server.state_code}</span>}
           </label>
           {gst && <TextField label="GSTIN (optional)" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} maxLength={15} error={(gErr ?? server.gstin) || undefined} />}
-          <TextField label="Legal name" value={legalName} onChange={(e) => setLegalName(e.target.value)} maxLength={200} error={nameErr ?? server.legal_name} hint={gst ? 'The name on a GST invoice.' : 'The name on your invoices.'} />
+          <TextField label="Legal name" value={legalName} onChange={(e) => setLegalName(e.target.value)} maxLength={200} error={nameErr ?? server.legal_name} hint={gst ? 'The name on a GST invoice.' : 'The name on your receipts.'} />
           <Button type="submit" variant="primary" loading={save.isPending} disabled={!valid}>Save billing details</Button>
         </form>
       )}

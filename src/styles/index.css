@@ -258,6 +258,13 @@ body {
   color: var(--ink);
 }
 
+/* Settings: the page's first heading is the large one. */
+.settings-body > section:first-child h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.032em;
+}
+
 /* Legal pages: larger section headings and a lead-in size for long reading */
 .legal-text .prose-chat h2 {
   font-size: 1.375rem;

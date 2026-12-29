@@ -54,7 +54,7 @@ export function AppShell() {
       </a>
 
       {/* Desktop sidebar */}
-      <div
+      {!isSettings && <div
         className={cn(
           'hidden shrink-0 overflow-hidden border-r border-line transition-[width] duration-200 md:block',
           sidebarCollapsed ? 'w-0 border-r-0' : 'w-72',
@@ -63,7 +63,7 @@ export function AppShell() {
         <div className="h-full w-72">
           <Sidebar />
         </div>
-      </div>
+      </div>}
 
       {/* Mobile drawer */}
       {mobileSidebarOpen && (
@@ -78,7 +78,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <BillingBanners />
-          <header className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-4">
+          {!isSettings && <header className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-4">
             <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileSidebar(true)} aria-label="Open conversation history">
               <MenuIcon className="size-5" />
             </Button>
@@ -87,7 +87,7 @@ export function AppShell() {
                 <PanelLeftOpen className="size-4" />
               </Button>
             )}
-            <h1 className="min-w-0 flex-1 truncate px-2 text-[0.9375rem] font-semibold">{isSettings ? 'Settings' : title}</h1>
+            <h1 className="min-w-0 flex-1 truncate px-2 text-[0.9375rem] font-semibold">{title}</h1>
             {conversation && (
               <Button variant="ghost" size="sm" onClick={() => openWindow('hierarchy', conversation.conversation_id, { follow: true })} title="Show the branch graph of this conversation">
                 <Network className="size-4" /> <span className="max-sm:hidden">Chat hierarchy</span>
@@ -108,18 +108,16 @@ export function AppShell() {
                 <GitBranch className="size-4" /> <span className="max-sm:hidden">Branch</span>
               </Button>
             )}
-            {!isSettings && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => (panelOpen ? closePanel() : openPanel())}
-                aria-label={panelOpen ? 'Close context panel' : 'Open context panel'}
-                aria-pressed={panelOpen}
-              >
-                <PanelRight className="size-4" />
-              </Button>
-            )}
-          </header>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => (panelOpen ? closePanel() : openPanel())}
+              aria-label={panelOpen ? 'Close context panel' : 'Open context panel'}
+              aria-pressed={panelOpen}
+            >
+              <PanelRight className="size-4" />
+            </Button>
+          </header>}
           <main id="main" className="flex min-h-0 flex-1 flex-col" tabIndex={-1}>
             <Outlet />
           </main>

@@ -4,9 +4,10 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { CheckoutPage } from '@/pages/CheckoutPage'
 import { PricingPage } from '@/pages/PricingPage'
 import { SignupPage } from '@/pages/AuthPages'
-import { CheckoutDialog, quoteCopy } from '@/features/billing/CheckoutDialog'
+import { Checkout, quoteCopy } from '@/features/billing/CheckoutDialog'
 import { API_ORIGIN, loadRazorpay, simulatorPayload, simulatorUrl } from '@/features/billing/checkout-env'
 import { gstinError } from '@/lib/gstin'
 import { qk } from '@/lib/query-keys'
@@ -81,7 +82,7 @@ function renderDialog(kind: 'subscribe' | 'change' | 'resume', plan: PlanEntry |
   const qc = client()
   const view = render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter><CheckoutDialog kind={kind} plan={plan} interval={interval} onClose={onClose} /></MemoryRouter>
+      <MemoryRouter><Checkout kind={kind} plan={plan} interval={interval} onClose={onClose} /></MemoryRouter>
     </QueryClientProvider>,
   )
   return { qc, onClose, view }
@@ -434,6 +435,7 @@ describe('pricing page', () => {
         <MemoryRouter initialEntries={['/pricing']}>
           <Routes>
             <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/signup" element={<p>signup page</p>} />
             <Route path="/login" element={<p>login page</p>} />
           </Routes>
@@ -470,11 +472,11 @@ describe('pricing page', () => {
     expect(calls.some((c) => c.path === '/billing/checkout')).toBe(false)
   })
 
-  it('signed in on Free: Upgrade opens the checkout dialog', async () => {
+  it('signed in on Free: Upgrade opens the checkout page', async () => {
     mock({ me: meFree })
     renderPricing('authenticated')
     await userEvent.click(await screen.findByRole('button', { name: /upgrade to max/i }))
-    expect(await screen.findByRole('dialog', { name: /subscribe to max/i })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: /subscribe to max/i })).toBeInTheDocument()
   })
 
   it('marks the current plan and offers Upgrade / Downgrade for the others', async () => {

@@ -4,6 +4,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { CheckoutPage } from '@/pages/CheckoutPage'
 import { BillingSettings } from '@/components/settings/BillingSettings'
 import { AiPreferencesSettings } from '@/components/settings/AiPreferencesSettings'
 import { MemorySettingsPage } from '@/components/settings/MemorySettingsPage'
@@ -138,13 +139,18 @@ describe('Settings → Billing', () => {
   it('cancelling: shows the end date and Resume, which posts to /subscription/resume', async () => {
     const calls = mock({ me: meCancelling })
     vi.spyOn(window, 'open').mockReturnValue({ closed: false, close: vi.fn(), location: { href: '' } } as unknown as Window)
-    page(<BillingSettings />)
+    page(
+      <Routes>
+        <Route path="/" element={<BillingSettings />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+      </Routes>,
+    )
     expect(await screen.findByText('Access until')).toBeInTheDocument()
     expect(screen.getByText(/Your plan ends on 15 Dec 2026/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel subscription' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Resume' }))
-    const dialog = await screen.findByRole('dialog', { name: /resume pro/i })
-    await userEvent.click(await within(dialog).findByRole('button', { name: 'Resume' }))
+    expect(await screen.findByRole('heading', { name: /resume pro/i })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Resume' }))
     await waitFor(() => expect(calls.some((c) => c.path === '/billing/subscription/resume' && c.method === 'POST')).toBe(true))
     expect(calls.find((c) => c.path === '/billing/subscription/resume')!.headers['Idempotency-Key']).toBeTruthy()
   })

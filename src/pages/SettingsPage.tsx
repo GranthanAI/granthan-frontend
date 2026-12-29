@@ -1,12 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { QueryClientContext, useQuery, useQueryClient } from '@tanstack/react-query'
 import { qk } from '@/lib/query-keys'
-import { Brain, Building2, Link2, Plug, CreditCard, FileText, Wand2, KeyRound, Monitor, Moon, Palette, Sparkles, Sun, Type, UserRound } from 'lucide-react'
-import { Alert, Button, TextField } from '@/components/ui/primitives'
+import { ArrowLeft, Brain, Building2, LogOut, Link2, Plug, CreditCard, FileText, Wand2, KeyRound, Monitor, Moon, Palette, Sparkles, Sun, Type, UserRound } from 'lucide-react'
+import { Alert, Button, Logo, TextField } from '@/components/ui/primitives'
 import { Dialog, toast } from '@/components/ui/overlays'
 import { toApiError } from '@/lib/errors'
 import { deleteCodeSchema, passwordSchema } from '@/lib/validation'
@@ -22,7 +22,7 @@ import { AiPreferencesSettings } from '@/components/settings/AiPreferencesSettin
 import { MemorySettingsPage } from '@/components/settings/MemorySettingsPage'
 import { DocumentsSettings } from '@/components/settings/DocumentsSettings'
 import { CustomModesSettings } from '@/components/settings/CustomModesSettings'
-import { Toggle } from '@/components/settings/controls'
+import { SettingsSection as Section, Toggle } from '@/components/settings/controls'
 import { BillingSettings } from '@/components/settings/BillingSettings'
 import { OrganisationSettings } from '@/features/org/OrgSettings'
 import { SharedLinksSettings } from '@/features/share/SharedLinksSettings'
@@ -53,43 +53,51 @@ export const SETTINGS_PAGES = [
   { path: 'text-style', label: 'Text style', icon: Type },
 ] as const
 
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  return (
-    <section className="rounded-2xl border border-line bg-raised p-5">
-      <h2 className="text-base font-semibold">{title}</h2>
-      {description && <p className="mt-1 text-sm text-ink-2">{description}</p>}
-      <div className="mt-4">{children}</div>
-    </section>
-  )
-}
-
 /** Settings shell: a side menu (tabs on small screens) and the selected domain's page. */
 export function SettingsLayout() {
+  const navigate = useNavigate()
+  // optional: the shell itself needs no query client, only signing out clears one
+  const qc = useContext(QueryClientContext)
+  const logout = async () => {
+    await authService.logout()
+    qc?.clear()
+    navigate('/login', { replace: true })
+  }
+  const link = 'flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm transition-colors pointer-coarse:min-h-11'
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <nav aria-label="Settings" className="shrink-0 border-b border-line md:w-52 md:border-b-0 md:border-r">
-        <ul className="flex gap-1 overflow-x-auto p-2 md:flex-col md:p-3">
-          {SETTINGS_PAGES.filter((p) => p.path !== 'connectors' || connectorsEnabled()).map(({ path, label, icon: Icon }) => (
-            <li key={path} className="shrink-0">
-              <NavLink
-                to={`/settings/${path}`}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors',
-                    isActive ? 'bg-accent-soft font-medium text-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
-                  )
-                }
-              >
-                <Icon className="size-4" aria-hidden /> {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className="flex shrink-0 flex-col bg-surface md:w-60 md:overflow-y-auto">
+        <div className="flex items-center justify-between gap-2 px-3 pt-3 md:flex-col md:items-stretch">
+          <Link to="/" aria-label="GranthanAI home" className="rounded-lg px-1 py-1"><Logo /></Link>
+          <Link to="/" className={cn(link, 'text-ink-2 hover:bg-surface-2 hover:text-ink')}>
+            <ArrowLeft className="size-4" aria-hidden /> Back to chat
+          </Link>
+        </div>
+        <nav aria-label="Settings">
+          <ul className="flex gap-1 overflow-x-auto p-3 md:flex-col md:py-1">
+            {SETTINGS_PAGES.filter((p) => p.path !== 'connectors' || connectorsEnabled()).map(({ path, label, icon: Icon }) => (
+              <li key={path} className="shrink-0">
+                <NavLink
+                  to={`/settings/${path}`}
+                  className={({ isActive }) => cn(link, isActive ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink')}
+                >
+                  <Icon className="size-4" aria-hidden /> {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <button onClick={() => void logout()} className={cn(link, 'mx-3 mb-3 mt-auto text-ink-2 hover:bg-surface-2 hover:text-ink max-md:hidden')}>
+          <LogOut className="size-4" aria-hidden /> Sign out
+        </button>
+      </div>
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-xl space-y-5 px-4 py-8">
+        <div className="settings-body mx-auto max-w-2xl space-y-12 px-5 py-10 md:mx-0 md:px-12">
           <Outlet />
-          <LegalLinks className="pt-4" />
+          <LegalLinks className="!justify-start pt-4" />
+          <button onClick={() => void logout()} className={cn(link, 'text-ink-2 md:hidden')}>
+            <LogOut className="size-4" aria-hidden /> Sign out
+          </button>
         </div>
       </div>
     </div>
@@ -208,7 +216,7 @@ export function SignInMethods() {
   return (
     <Section title="Sign-in methods" description="The ways you can sign in to GranthanAI.">
       {me.isPending ? (
-        <p role="status" className="text-sm text-ink-2">Loading…</p>
+        <p role="status" className="text-sm text-ink-2">Loadingâ€¦</p>
       ) : me.isError ? (
         <Alert tone="error">{toApiError(me.error).message}</Alert>
       ) : (

@@ -68,7 +68,7 @@ function Summary({ me }: { me: Me }) {
   })
   const { seats, org } = me
   return (
-    <section className="rounded-2xl border border-line bg-raised p-5" data-testid="org-summary">
+    <section className="rounded-[28px] bg-surface p-6" data-testid="org-summary">
       <h1 className="text-base font-semibold">{org.name}</h1>
       <p className="mt-1 text-sm text-ink-2">You are {me.role === 'admin' ? 'an' : 'a'} {(ROLE_LABEL[me.role] ?? me.role).toLowerCase()} of this {org.type}.</p>
       {org.status !== 'active' && org.status !== 'pilot' && <Alert tone="warn" className="mt-3">This organisation is {org.status.replace('_', ' ')}, so its plan is not applied right now.</Alert>}

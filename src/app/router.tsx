@@ -36,6 +36,7 @@ const AdminPlans = lazy(() => import('@/features/admin/PlanEditorPage').then((m)
 const AdminSimulator = lazy(() => import('@/features/admin/SimulatorPage').then((m) => ({ default: m.SimulatorPage })))
 const AdminOrgs = lazy(() => import('@/features/org/StaffOrgPages').then((m) => ({ default: m.StaffOrgsPage })))
 const JoinPage = lazy(() => import('@/features/org/JoinPage').then((m) => ({ default: m.JoinPage })))
+const CheckoutPage = lazy(() => import('@/pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })))
 const PricingPage = lazy(() => import('@/pages/PricingPage').then((m) => ({ default: m.PricingPage })))
 const PublicSharePage = lazy(() => import('@/features/share/PublicSharePage').then((m) => ({ default: m.PublicSharePage })))
 const AdminFeedback = lazy(() => import('@/features/admin/FeedbackPage').then((m) => ({ default: m.FeedbackPage })))
@@ -115,6 +116,7 @@ export const buildRoutes = () => [
     // Staff console: signed in, then the layout itself shows the 404 page to anyone who is not staff.
     element: <RequireAuth />,
     children: [
+      { path: '/checkout', element: <Suspense fallback={<FullScreenLoader />}><CheckoutPage /></Suspense> },
       {
         path: '/admin',
         element: <Suspense fallback={<FullScreenLoader />}><AdminLayout /></Suspense>,

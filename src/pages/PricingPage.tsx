@@ -4,7 +4,7 @@ import { Check, Minus } from 'lucide-react'
 import { SiteFooter, SiteHeader, WRAP } from '@/components/site/SiteChrome'
 import { Alert, Button, Skeleton, buttonClass } from '@/components/ui/primitives'
 import { usePageMeta } from '@/lib/page-meta'
-import { CheckoutDialog, changeDirection, type CheckoutKind } from '@/features/billing/CheckoutDialog'
+import { changeDirection } from '@/features/billing/CheckoutDialog'
 import { useBillingMe, useGstRegistered, useModelCatalog, usePlans, useWallet } from '@/features/billing/hooks'
 import { includedByGroup, includedLine, joinNames, planIncludes, subscribablePlans } from '@/features/billing/includedModels'
 import { TopupDialog } from '@/features/billing/TopupDialog'
@@ -39,7 +39,6 @@ export function PricingPage() {
   const gst = useGstRegistered()
   const me = useBillingMe().data
   const [interval, setInterval] = useState<BillingInterval>('month')
-  const [checkout, setCheckout] = useState<{ kind: CheckoutKind; plan: PlanEntry } | null>(null)
 
   // Free, Pro, Max by rank; Pay as you Go (rank 0: credits never outrank a plan) always last
   const order = (p: PlanEntry) => (p.code === 'payg' ? 1000 : p.rank)
@@ -58,7 +57,7 @@ export function PricingPage() {
   const choose = (plan: PlanEntry) => {
     if (!signedIn) return navigate('/signup', { state: { from: '/pricing' } })
     const paid = !!me && me.plan.code !== 'free' && me.status !== 'free'
-    setCheckout({ kind: paid ? 'change' : 'subscribe', plan })
+    navigate(`/checkout?kind=${paid ? 'change' : 'subscribe'}&plan=${plan.code}&interval=${interval}`)
   }
 
   const h2 = 'text-[clamp(2rem,4.2vw,3.5rem)] font-medium leading-[1.05] tracking-[-0.032em] text-balance'
@@ -226,7 +225,6 @@ export function PricingPage() {
       <SiteFooter signIn={false} />
 
       {topup && <TopupDialog onClose={() => setTopup(false)} />}
-      {checkout && <CheckoutDialog kind={checkout.kind} plan={checkout.plan} interval={interval} onClose={() => setCheckout(null)} />}
     </div>
   )
 }

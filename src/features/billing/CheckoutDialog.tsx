@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useInRouterContext } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
-import { Dialog } from '@/components/ui/overlays'
+import { Logo } from '@/components/ui/primitives'
 import { Alert, Button, Spinner, TextField, buttonClass } from '@/components/ui/primitives'
 import { errorMessage } from '@/lib/errors'
-import { formatIstDate, formatPaise } from '@/lib/format'
+import { formatIstDate, formatLimit, formatPaise } from '@/lib/format'
+import { planCopy } from '@/content/plans'
+import { usePageMeta } from '@/lib/page-meta'
 import { gstinError, hiddenGstin } from '@/lib/gstin'
 import { cn, uuid } from '@/lib/utils'
 import { authService } from '@/services/auth.service'
@@ -49,8 +51,11 @@ interface Props {
   onClose: () => void
 }
 
-/** Collects the billing details (state; GSTIN from a registered seller's customers), then runs the payment (Razorpay or the simulator) and shows the result. */
-export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Props) {
+/**
+ * The checkout page's content. Collects the billing details (state; GSTIN from a registered seller's customers), then runs
+ * the payment (Razorpay or the simulator) and shows the result. `onClose` leaves the page.
+ */
+export function Checkout({ kind, plan: planProp, interval, onClose }: Props) {
   const me = useBillingMe().data
   const plans = usePlans().data
   const user = useQuery({ queryKey: ['auth', 'me'], queryFn: () => authService.me(), staleTime: 0 })
@@ -124,21 +129,71 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
   const title = kind === 'resume' ? `Resume ${planName}` : kind === 'change' ? (quote.data && quote.data.amount_due_now_paise === 0 ? `Switch to ${planName}` : `Upgrade to ${planName}`) : `Subscribe to ${planName}`
   const busy = flow.phase === 'starting' || flow.phase === 'awaiting' || flow.phase === 'verifying'
   const verified = user.data?.is_email_verified === true
-  // Must be stable: the dialog re-focuses its first field whenever onClose changes.
   const verifying = flow.phase === 'verifying'
-  const close = useCallback(() => { if (!verifying) onClose() }, [verifying, onClose])
+  const waiting = flow.phase === 'awaiting' || verifying
+  const amount = kind === 'subscribe' ? price : quote.data?.amount_due_now_paise
+  usePageMeta(`${title} - GranthanAI`, 'Checkout for your GranthanAI plan.')
+  const inRouter = useInRouterContext()
+  const rows = plan
+    ? ([
+        ['Messages every day', plan.limits.messages_per_day],
+        ['Advanced answers every day', plan.limits.best_per_day],
+        ['Documents per tree', plan.limits.documents_per_tree],
+        ['Storage (MB)', plan.limits.storage_mb],
+      ] as const).filter(([, v]) => typeof v === 'number' && v !== 0)
+    : []
 
+  const back = kind === 'resume' ? 'Back to billing' : 'Back to plans'
   return (
-    <Dialog open onClose={close} title={title} className="max-w-lg">
+    <div className="grid min-h-dvh bg-canvas text-ink min-[861px]:grid-cols-[5fr_6fr]">
+      <aside aria-label="Order summary" className="bg-surface px-[max(20px,5vw)] py-10">
+        <div className="mx-auto grid max-w-md gap-4 min-[861px]:mr-0">
+          {inRouter ? <Link to="/" aria-label="GranthanAI home" className="justify-self-start rounded-lg"><Logo /></Link> : <a href="/" aria-label="GranthanAI home" className="justify-self-start rounded-lg"><Logo /></a>}
+          {!verifying && flow.phase !== 'success' && (
+            <button onClick={onClose} className="min-h-11 justify-self-start rounded-lg text-[0.9375rem] text-ink-2 underline underline-offset-[3px] hover:text-ink">{back}</button>
+          )}
+          <p className="mt-2 text-xl font-medium">{plan ? planCopy(plan.code).name : 'Your plan'}, {interval === 'year' ? 'yearly' : 'monthly'}</p>
+          {price != null && (
+            <p className="text-[clamp(2.75rem,6vw,4.5rem)] font-medium leading-none tracking-[-0.045em]">
+              {formatPaise(price)}
+              {gst && <span className="ml-2 align-middle text-sm font-normal tracking-normal text-ink-3"> incl. GST</span>}
+            </p>
+          )}
+          <p className="text-ink-2">Renews every {interval === 'year' ? 'year' : 'month'} until you cancel.</p>
+          {kind !== 'subscribe' && quote.isPending && <p role="status" className="flex items-center gap-2 text-sm text-ink-3"><Spinner className="size-3" /> Working out the amounts…</p>}
+          {kind !== 'subscribe' && quote.data && <p className="text-[0.9375rem] text-ink-2" data-testid="change-copy">{quoteCopy(quote.data)}</p>}
+          {kind !== 'subscribe' && quote.isError && <p role="alert" className="text-sm text-danger">{errorMessage(quote.error)}</p>}
+          <dl className="text-[0.9375rem]">
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4 border-t border-line py-2.5">
+                <dt className="text-ink-2">{label}</dt>
+                <dd className="font-semibold">{formatLimit(value)}</dd>
+              </div>
+            ))}
+            {kind !== 'resume' && amount != null && (
+              <div className="flex justify-between gap-4 border-t border-ink py-3 font-semibold">
+                <dt>Pay today</dt>
+                <dd>{formatPaise(amount)}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </aside>
+      <main className="px-[max(20px,5vw)] py-10">
+        <div className="mx-auto grid max-w-md gap-5 min-[861px]:ml-0 min-[861px]:pt-24">
+          <div>
+            <h1 className="text-[clamp(1.75rem,3.4vw,2.5rem)] font-medium leading-tight tracking-[-0.032em]">{title}</h1>
+            <p className="mt-2 text-ink-2">You'll finish paying in Razorpay's secure window.</p>
+          </div>
       {flow.phase === 'success' ? (
-        <Success planName={planName} onClose={onClose} />
+        <Success planName={planName} gst={gst} onClose={onClose} />
       ) : user.isPending ? (
         <p role="status" className="flex items-center gap-2 text-sm text-ink-2"><Spinner /> Checking your account…</p>
       ) : user.isError ? (
         <Alert tone="error" action={<Button size="sm" onClick={() => void user.refetch()}>Try again</Button>}>Could not load your account. {errorMessage(user.error)}</Alert>
       ) : !verified ? (
         <div className="space-y-3" data-testid="verify-step">
-          <Alert tone="warn">Verify your email before paying. We use it for your invoice and payment receipts.</Alert>
+          <Alert tone="warn">Verify your email before paying. We use it for your {gst ? 'invoice and payment receipts' : 'receipts'}.</Alert>
           <p className="text-sm text-ink-2">Your email is <strong>{email}</strong>. Open the verification email we sent, then check again here.</p>
           {resend.isSuccess && <p role="status" className="text-sm text-ok">Verification email sent.</p>}
           {resend.isError && <p role="alert" className="text-sm text-danger">{errorMessage(resend.error)}</p>}
@@ -149,17 +204,7 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="rounded-xl border border-line bg-surface px-3.5 py-3 text-sm">
-            <div className="flex items-baseline justify-between">
-              <span className="font-medium">{planName} · {interval === 'year' ? 'yearly' : 'monthly'}</span>
-              {price != null && <span className="font-semibold">{formatPaise(price)}{gst && <span className="text-xs font-normal text-ink-3"> incl. GST</span>}</span>}
-            </div>
-            {kind !== 'subscribe' && quote.isPending && <p role="status" className="mt-2 flex items-center gap-2 text-xs text-ink-3"><Spinner className="size-3" /> Working out the amounts…</p>}
-            {kind !== 'subscribe' && quote.data && <p className="mt-2 text-xs text-ink-2" data-testid="change-copy">{quoteCopy(quote.data)}</p>}
-            {kind !== 'subscribe' && quote.isError && <p role="alert" className="mt-2 text-xs text-danger">{errorMessage(quote.error)}</p>}
-          </div>
-
-          {needsDetails && (
+          {needsDetails && !waiting && (
             <form noValidate onSubmit={(e) => { e.preventDefault(); start() }} className="space-y-3" id="checkout-form">
               <label className="block text-sm">
                 <span className="mb-1 block font-medium">State (place of supply)</span>
@@ -168,7 +213,7 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
                   onChange={(e) => { attemptKey.current = null; setStateCode(e.target.value) }}
                   aria-invalid={touched && !stateCode}
                   disabled={busy}
-                  className={cn('h-10 w-full rounded-lg border bg-raised px-3 text-sm', touched && !stateCode ? 'border-danger' : 'border-line')}
+                  className={cn('h-12 w-full rounded-xl border bg-raised px-3 text-base', touched && !stateCode ? 'border-danger' : 'border-line')}
                 >
                   <option value="">Select your state…</option>
                   {(states.data?.states ?? []).map((s) => <option key={s.code} value={s.code}>{s.name} ({s.code})</option>)}
@@ -190,15 +235,24 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
             </form>
           )}
 
-          {flow.phase === 'awaiting' && !flow.blockedUrl && (
-            <p role="status" className="flex items-center gap-2 text-sm text-ink-2"><Spinner /> Complete the payment in the window we opened…</p>
+          {waiting && (
+            <div className="grid justify-items-center gap-3 py-6 text-center">
+              <Spinner className="size-8" />
+              {verifying ? (
+                <p role="status" className="text-ink-2">Confirming your payment…</p>
+              ) : (
+                <>
+                  <h2 className="text-2xl font-medium tracking-tight">Finish in the payment window</h2>
+                  {!flow.blockedUrl && <p role="status" className="text-ink-2">Complete the payment in the window we opened…</p>}
+                </>
+              )}
+            </div>
           )}
           {flow.blockedUrl && (
             <Alert tone="warn" action={<Button size="sm" variant="primary" onClick={flow.openBlocked}><ExternalLink className="size-3.5" /> Open payment window</Button>}>
               Your browser blocked the payment pop-up.
             </Alert>
           )}
-          {flow.phase === 'verifying' && <p role="status" className="flex items-center gap-2 text-sm text-ink-2"><Spinner /> Confirming your payment…</p>}
           {flow.phase === 'dismissed' && (
             <Alert tone="warn" action={<Button size="sm" onClick={flow.retry}>Try again</Button>}>Payment not completed. You haven't been charged for this attempt.</Alert>
           )}
@@ -209,15 +263,21 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
           <p className="text-xs text-ink-3" data-testid="checkout-legal">
             By paying you agree to our <a href="/terms" target="_blank" rel="noreferrer" className="underline">Terms</a>, <a href="/privacy" target="_blank" rel="noreferrer" className="underline">Privacy Policy</a> and <a href="/refund-policy" target="_blank" rel="noreferrer" className="underline">Refund Policy</a>. Digital service: <a href="/shipping-policy" target="_blank" rel="noreferrer" className="underline">Shipping</a> · <a href="/contact" target="_blank" rel="noreferrer" className="underline">Contact</a> · <a href="/about" target="_blank" rel="noreferrer" className="underline">About</a>.
           </p>
-          <div className="flex justify-end gap-2">
-            <Button onClick={onClose} disabled={flow.phase === 'verifying'}>Cancel</Button>
-            <Button variant="primary" onClick={start} loading={flow.phase === 'starting'} disabled={busy || !plan || (kind !== 'subscribe' && !quote.data)}>
-              {actionLabel(kind, quote.data, price)}
-            </Button>
-          </div>
+          {flow.phase === 'awaiting' ? (
+            <Button variant="secondary" size="lg" className="w-full" onClick={flow.reset}>Go back</Button>
+          ) : !verifying ? (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button variant="ghost" size="lg" onClick={onClose}>Cancel</Button>
+              <Button variant="primary" size="lg" className="flex-1" onClick={start} loading={flow.phase === 'starting'} disabled={busy || !plan || (kind !== 'subscribe' && !quote.data)}>
+                {actionLabel(kind, quote.data, price)}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
-    </Dialog>
+        </div>
+      </main>
+    </div>
   )
 }
 
@@ -227,7 +287,7 @@ function actionLabel(kind: CheckoutKind, q: ChangeQuote | undefined, price: numb
   return price != null ? `Pay ${formatPaise(price)}` : 'Continue'
 }
 
-function Success({ planName, onClose }: { planName: string; onClose: () => void }) {
+function Success({ planName, gst, onClose }: { planName: string; gst: boolean; onClose: () => void }) {
   const inRouter = useInRouterContext()
   const cls = buttonClass()
   return (
@@ -235,11 +295,11 @@ function Success({ planName, onClose }: { planName: string; onClose: () => void 
       <CheckCircle2 className="mx-auto size-10 text-ok" aria-hidden />
       <div>
         <h3 className="text-lg font-semibold">You're on {planName}</h3>
-        <p className="mt-1 text-sm text-ink-2">Your payment went through. New models are unlocked now, and your invoice is under Settings → Billing.</p>
+        <p className="mt-1 text-sm text-ink-2">Your payment went through. New models are unlocked now, and your {gst ? 'invoice' : 'receipt'} is under Settings → Billing.</p>
       </div>
       <div className="flex justify-center gap-2">
         <Button onClick={onClose}>Close</Button>
-        {inRouter ? <Link to="/" onClick={onClose} className={cls}>Start chatting</Link> : <a href="/" className={cls}>Start chatting</a>}
+        {inRouter ? <Link to="/" className={cls}>Start chatting</Link> : <a href="/" className={cls}>Start chatting</a>}
       </div>
     </div>
   )
