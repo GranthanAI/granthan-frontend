@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { cn } from '@/lib/utils'
-import { FullScreenLoader } from '@/pages/AuthPages'
+import { FullScreenLoader } from '@/components/ui/FullScreenLoader'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { useBillingMe } from '@/features/billing/hooks'
 import { useStaffRole } from './useStaffRole'

@@ -1,3 +1,4 @@
+import 'katex/dist/katex.min.css'
 import { createContext, isValidElement, memo, useContext } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'

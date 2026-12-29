@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useForm, useWatch, type FieldValues, type Path, type UseFormSetError } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
+import { FullScreenLoader } from '@/components/ui/FullScreenLoader'
 import { Alert, Button, Logo, TextField } from '@/components/ui/primitives'
 import { toApiError } from '@/lib/errors'
 import {
@@ -21,6 +22,8 @@ import { afterAuthPath } from '@/features/org/pendingInvite'
 import { useAuthStore } from '@/stores/auth.store'
 import { GoogleSignIn } from '@/features/auth/GoogleSignIn'
 import { LegalLinks } from '@/features/legal/LegalLayout'
+
+export { FullScreenLoader }
 
 function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   return (
@@ -331,16 +334,5 @@ export function ResetPasswordPage() {
         </form>
       )}
     </AuthLayout>
-  )
-}
-
-export function FullScreenLoader({ label = 'Loading…' }: { label?: string }) {
-  return (
-    <div role="status" className="flex h-dvh items-center justify-center bg-canvas text-ink-2">
-      <div className="flex flex-col items-center gap-3">
-        <Logo />
-        <span className="text-sm">{label}</span>
-      </div>
-    </div>
   )
 }

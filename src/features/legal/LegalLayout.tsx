@@ -15,7 +15,7 @@ export const LEGAL_PAGES = [
 
 export type LegalSlug = (typeof LEGAL_PAGES)[number]['slug']
 
-const SHORT: Record<LegalSlug, string> = {
+export const SHORT_TITLES: Record<LegalSlug, string> = {
   terms: 'Terms',
   privacy: 'Privacy',
   'refund-policy': 'Refunds',
@@ -30,7 +30,7 @@ export function LegalLinks({ className = '' }: { className?: string }) {
     <nav aria-label="Legal" className={`flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-ink-3 print:hidden ${className}`}>
       {LEGAL_PAGES.map((p) => (
         <Link key={p.slug} to={p.path} className="hover:text-ink hover:underline">
-          {SHORT[p.slug]}
+          {SHORT_TITLES[p.slug]}
         </Link>
       ))}
     </nav>
