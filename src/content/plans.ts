@@ -179,7 +179,15 @@ export const SPEND_CAP_NOTICE = {
 /** The pricing page's own words. */
 export const POPULAR_PLAN = 'pro'
 export const PRICING_COPY = {
-  subtitle: 'Start free. Move to a bigger plan when you want more messages, more capable models and more room to learn.',
+  title: 'Start free. Pay when you need more.',
+  questions: [
+    { q: 'Can I cancel?', a: 'Yes, any time from Settings, Billing. You keep your plan until the end of the period you paid for, then move to Free.' },
+    { q: "What happens when I reach today's limit?", a: "You can send messages again after midnight, Indian time. Nothing you've written is lost." },
+    { q: 'What if I use all my Advanced answers?', a: 'You carry on with Smart models for the rest of the day.' },
+    { q: 'What is a custom mode?', a: 'Your own way of answering, saved with a name and instructions. Pick it from the mode menu in any chat. It changes style, focus and format, and cannot change safety rules or turn tools on.' },
+    { q: 'How do I pay?', a: 'Through Razorpay. The payment methods you can use appear at checkout.' },
+  ],
+  subtitle: 'Every plan has branching, documents, notes, memory and exports. Bigger plans add messages, stronger models and more room.',
   popular: 'Most popular',
   paygTagline: 'Top up credits, spend them as you go',
   footnote: 'You can change or cancel a plan at any time from Settings → Billing.',

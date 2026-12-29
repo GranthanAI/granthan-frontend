@@ -242,6 +242,30 @@ body {
   background: var(--tree-bg, var(--surface));
 }
 
+/* The popular plan card is drawn inverted: inside it, the tokens swap so buttons and dim text still read. */
+.invert-card {
+  --ink-2: color-mix(in srgb, var(--canvas) 76%, var(--ink));
+  --ink-3: color-mix(in srgb, var(--canvas) 72%, var(--ink));
+  --line: color-mix(in srgb, var(--canvas) 18%, var(--ink));
+  --surface-2: color-mix(in srgb, var(--canvas) 16%, var(--ink));
+}
+.invert-card .text-ink {
+  color: var(--canvas);
+}
+.invert-card a.bg-ink,
+.invert-card button.bg-ink {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+/* Legal pages: larger section headings and a lead-in size for long reading */
+.legal-text .prose-chat h2 {
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  margin-top: 2.5rem;
+}
+
 /* Rendered Markdown */
 .prose-chat {
   font-size: 1em; /* follows .font-response, default 1rem */

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { buttonClass } from '@/components/ui/primitives'
+import { HomeLink } from '@/components/site/SiteChrome'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { SHARE_COPY } from '@/content/quickwins'
@@ -39,7 +40,7 @@ function Thread({ messages, muted }: { messages: SharedConversation['messages'];
       {messages.map((m, i) => (
         <div key={i} className={cn(m.sender === 'user' && 'flex justify-end')}>
           {m.sender === 'user' ? (
-            <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-surface-2 px-4 py-2.5 text-[0.9375rem] [overflow-wrap:anywhere]">{m.content}</div>
+            <div className="max-w-[85%] whitespace-pre-wrap rounded-[20px] rounded-br-[4px] bg-surface px-4 py-3 [overflow-wrap:anywhere]">{m.content}</div>
           ) : (
             <div className="font-response">
               <Suspense fallback={<p className="whitespace-pre-wrap">{m.content}</p>}>
@@ -84,9 +85,9 @@ export function PublicSharePage() {
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
-      <header className="flex h-12 items-center justify-between border-b border-line px-4">
-        <span className="text-sm font-semibold">GranthanAI</span>
-        <Link to="/signup" className={buttonClass('primary', 'sm')}>
+      <header className="flex h-16 items-center justify-between gap-3 border-b border-line px-[max(16px,4vw)]">
+        <HomeLink />
+        <Link to="/signup" className={buttonClass('primary', 'md', 'min-w-0')}>
           {SHARE_COPY.tryIt}
         </Link>
       </header>
@@ -95,9 +96,9 @@ export function PublicSharePage() {
       ) : q.isError || !snap ? (
         <p role="alert" className="p-8 text-center text-sm text-ink-2">{errorCopy(q.error)}</p>
       ) : (
-        <div className="mx-auto flex w-full max-w-5xl gap-6 px-4 py-6">
+        <div className="mx-auto flex w-full max-w-5xl gap-8 px-4 py-8 max-md:flex-col">
           {snap.scope === 'hierarchy' && own.length > 1 && (
-            <nav aria-label={SHARE_COPY.branches} className="w-48 shrink-0">
+            <nav aria-label={SHARE_COPY.branches} className="shrink-0 md:w-56">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-3">{SHARE_COPY.branches}</p>
               <ul className="space-y-0.5">
                 {own.map((c) => (
@@ -105,7 +106,7 @@ export function PublicSharePage() {
                     <button
                       onClick={() => setBranch(c.id)}
                       aria-current={c.id === selected}
-                      className={cn('w-full truncate rounded-lg px-3 py-2 text-left text-sm', c.id === selected ? 'bg-accent-soft font-medium' : 'text-ink-2 hover:bg-surface-2')}
+                      className={cn('min-h-11 w-full truncate rounded-xl px-3 py-2 text-left text-[0.9375rem]', c.id === selected ? 'bg-accent font-semibold text-accent-ink' : 'text-ink-2 hover:bg-surface-2')}
                       style={{ paddingLeft: `${0.75 + depthOf(snap, c.id) * 0.75}rem` }}
                     >
                       {c.title}
@@ -116,7 +117,7 @@ export function PublicSharePage() {
             </nav>
           )}
           <main className="min-w-0 flex-1">
-            <h1 className="mb-5 text-xl font-semibold">{snap.title}</h1>
+            <h1 className="mb-6 text-[clamp(1.75rem,3.4vw,2.5rem)] font-medium leading-tight tracking-[-0.032em]">{snap.title}</h1>
             {view && view.inherited.length > 0 && (
               <section aria-label={SHARE_COPY.earlier} className="mb-6 border-l-2 border-line pl-4">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">{SHARE_COPY.earlier}</p>

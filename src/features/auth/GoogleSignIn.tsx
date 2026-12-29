@@ -46,7 +46,7 @@ export function GoogleSignIn({ onSignedIn }: { onSignedIn: () => void }) {
       .then(() => {
         if (!live || !slot.current || !window.google) return
         arm()
-        window.google.accounts.id.renderButton(slot.current, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: 320 })
+        window.google.accounts.id.renderButton(slot.current, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: Math.min(400, slot.current.clientWidth || 320) })
       })
       .catch(() => live && setError(GOOGLE_COPY.invalid))
     return () => {

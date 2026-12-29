@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Logo, buttonClass } from '@/components/ui/primitives'
-import { LEGAL_PAGES, SHORT_TITLES } from '@/features/legal/LegalLayout'
+import { LEGAL_PAGES, SHORT_TITLES } from '@/features/legal/pages'
 import { useAuthStore } from '@/stores/auth.store'
 import { cn } from '@/lib/utils'
 

@@ -445,7 +445,7 @@ describe('pricing page', () => {
   it('works signed out: GST-inclusive prices, limit rows, Unlimited, and the monthly/yearly toggle', async () => {
     mock()
     renderPricing('anonymous')
-    expect(await screen.findByText('Plans and pricing')).toBeInTheDocument()
+    expect(await screen.findByText('Start free. Pay when you need more.')).toBeInTheDocument()
     await waitFor(() => expect(document.querySelector('[data-plan=pro]')).not.toBeNull())
     expect(screen.getByText(/include GST/i)).toBeInTheDocument()
     const proCard = document.querySelector('[data-plan=pro]') as HTMLElement

@@ -1,28 +1,13 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { Logo } from '@/components/ui/primitives'
+import { Link, useLocation } from 'react-router-dom'
+import { SiteFooter, SiteHeader, WRAP } from '@/components/site/SiteChrome'
+import { usePageMeta } from '@/lib/page-meta'
+import { cn } from '@/lib/utils'
+import { LEGAL_PAGES, SHORT_TITLES, type LegalSlug } from './pages'
+
+export { LEGAL_PAGES, type LegalSlug }
 
 const Markdown = lazy(() => import('@/components/chat/Markdown'))
-
-export const LEGAL_PAGES = [
-  { slug: 'terms', path: '/terms', title: 'Terms of Service' },
-  { slug: 'privacy', path: '/privacy', title: 'Privacy Policy' },
-  { slug: 'refund-policy', path: '/refund-policy', title: 'Refund and Cancellation Policy' },
-  { slug: 'shipping-policy', path: '/shipping-policy', title: 'Shipping and Delivery Policy' },
-  { slug: 'contact', path: '/contact', title: 'Contact us' },
-  { slug: 'about', path: '/about', title: 'About GranthanAI' },
-] as const
-
-export type LegalSlug = (typeof LEGAL_PAGES)[number]['slug']
-
-export const SHORT_TITLES: Record<LegalSlug, string> = {
-  terms: 'Terms',
-  privacy: 'Privacy',
-  'refund-policy': 'Refunds',
-  'shipping-policy': 'Shipping',
-  contact: 'Contact',
-  about: 'About',
-}
 
 /** Links to all six business pages. Used in the footer of every public page and in Settings. */
 export function LegalLinks({ className = '' }: { className?: string }) {
@@ -37,24 +22,35 @@ export function LegalLinks({ className = '' }: { className?: string }) {
   )
 }
 
-/** Shared frame: logo, title, "Last updated", a readable column, and a print-friendly layout (no chrome on paper). */
+/** Shared frame: header, the six pages beside a readable column, footer, and a print-friendly layout (no chrome on paper). */
 export function LegalLayout({ title, updated, children }: { title: string; updated?: string; children: ReactNode }) {
+  const { pathname } = useLocation()
   return (
-    <div className="min-h-dvh bg-canvas text-ink print:bg-white print:text-black">
-      <header className="border-b border-line/60 print:hidden">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4">
-          <Link to="/" aria-label="GranthanAI home"><Logo /></Link>
-          <button onClick={() => window.print()} className="text-sm text-ink-2 hover:text-ink">Print</button>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-10">
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        {updated && <p className="mt-1 text-sm text-ink-3">{updated}</p>}
-        <div className="mt-8 break-words">{children}</div>
-      </main>
-      <footer className="mx-auto max-w-3xl px-4 pb-10">
-        <LegalLinks />
-      </footer>
+    <div className="min-h-dvh bg-canvas text-[1.0625rem] text-ink print:bg-white print:text-black">
+      <SiteHeader />
+      <div className={cn(WRAP, 'grid gap-6 pb-24 pt-[clamp(40px,6vw,88px)] min-[861px]:grid-cols-[3fr_8fr] min-[861px]:gap-12 print:block print:py-0')}>
+        <nav aria-label="Legal pages" className="flex gap-5 overflow-x-auto p-1 min-[861px]:sticky min-[861px]:top-24 min-[861px]:flex-col min-[861px]:gap-0 min-[861px]:self-start print:hidden">
+          {LEGAL_PAGES.map((p) => (
+            <Link
+              key={p.slug}
+              to={p.path}
+              aria-current={pathname === p.path ? 'page' : undefined}
+              className={cn('flex min-h-11 shrink-0 items-center text-[0.9375rem] hover:text-ink', pathname === p.path ? 'font-semibold text-ink' : 'text-ink-2')}
+            >
+              {SHORT_TITLES[p.slug]}
+            </Link>
+          ))}
+        </nav>
+        <main className="min-w-0 max-w-[66ch]">
+          <h1 className="text-[clamp(2.25rem,4.6vw,3.75rem)] font-medium leading-[1.05] tracking-[-0.032em] text-balance">{title}</h1>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            {updated && <p className="text-[0.9375rem] text-ink-3">{updated}</p>}
+            <button onClick={() => window.print()} className="min-h-11 rounded-lg text-[0.9375rem] text-ink-2 underline underline-offset-[3px] hover:text-ink print:hidden">Print</button>
+          </div>
+          <div className="mt-6 break-words">{children}</div>
+        </main>
+      </div>
+      <SiteFooter />
     </div>
   )
 }
@@ -73,18 +69,18 @@ export function LegalPage({ slug }: { slug: LegalSlug }) {
   useEffect(() => {
     let live = true
     void files[`../../content/legal/${slug}.md`]?.().then((t) => live && setText(t))
-    document.title = `${page.title} - GranthanAI`
     return () => {
       live = false
     }
-  }, [slug, page.title])
+  }, [slug])
+  usePageMeta(`${page.title} - GranthanAI`, `${page.title} for GranthanAI, an AI chat that branches.`)
   const { updated, body } = splitUpdated(text ?? '')
   return (
     <LegalLayout title={page.title} updated={updated}>
       {text === null ? (
         <p role="status" className="text-sm text-ink-2">Loading…</p>
       ) : (
-        <div className="font-response">
+        <div className="font-response legal-text">
           <Suspense fallback={<p className="whitespace-pre-wrap">{body}</p>}>
             <Markdown content={body} />
           </Suspense>

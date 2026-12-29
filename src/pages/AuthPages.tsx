@@ -6,7 +6,7 @@ import { useForm, useWatch, type FieldValues, type Path, type UseFormSetError } 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { FullScreenLoader } from '@/components/ui/FullScreenLoader'
-import { Alert, Button, Logo, TextField } from '@/components/ui/primitives'
+import { Alert, Button, TextField } from '@/components/ui/primitives'
 import { toApiError } from '@/lib/errors'
 import {
   forgotSchema,
@@ -22,27 +22,35 @@ import { afterAuthPath } from '@/features/org/pendingInvite'
 import { useAuthStore } from '@/stores/auth.store'
 import { GoogleSignIn } from '@/features/auth/GoogleSignIn'
 import { LegalLinks } from '@/features/legal/LegalLayout'
+import { HomeLink } from '@/components/site/SiteChrome'
+import { StillFan } from '@/components/site/ThreadFan'
+import { usePageMeta } from '@/lib/page-meta'
+import { cn } from '@/lib/utils'
 
 export { FullScreenLoader }
 
 function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
+  usePageMeta(`${title} - GranthanAI`)
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-surface px-4 py-10">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
-          <Logo className="text-lg" />
+    <div className="grid min-h-dvh bg-canvas text-ink min-[861px]:grid-cols-2">
+      <main className="flex flex-col items-center justify-center px-5 py-10">
+        <div className="w-full max-w-[400px]">
+          <HomeLink />
+          <h1 className="mt-8 text-[clamp(2rem,3.4vw,2.75rem)] font-medium leading-[1.05] tracking-[-0.032em] text-balance">{title}</h1>
+          {subtitle && <p className="mt-2.5 text-ink-2 [overflow-wrap:anywhere]">{subtitle}</p>}
+          {footer && <p className="mt-2 text-ink-2">{footer}</p>}
+          <div className="mt-7">{children}</div>
+          <LegalLinks className="mt-10 !justify-start" />
         </div>
-        <div className="rounded-2xl border border-line bg-raised p-6 shadow-sm">
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-ink-2">{subtitle}</p>}
-          <div className="mt-5">{children}</div>
-        </div>
-        {footer && <p className="mt-4 text-center text-sm text-ink-2">{footer}</p>}
-        <LegalLinks className="mt-6" />
+      </main>
+      <div className="relative bg-surface max-[860px]:hidden">
+        <StillFan lit="01101" />
       </div>
     </div>
   )
 }
+
+const authLink = 'font-medium text-accent underline underline-offset-[3px]'
 
 /** Maps backend field errors onto form fields; returns the general message otherwise. */
 function applyServerError<T extends FieldValues>(e: unknown, setError: UseFormSetError<T>, fieldMap: Record<string, Path<T>> = {}): string {
@@ -92,7 +100,7 @@ export function LoginPage() {
     <AuthLayout
       title="Welcome back"
       subtitle="Sign in to continue to GranthanAI."
-      footer={<>New here? <Link to="/signup" className="font-medium text-accent hover:underline">Create an account</Link></>}
+      footer={<>New here? <Link to="/signup" className={authLink}>Create an account</Link></>}
     >
       <GoogleSignIn onSignedIn={() => { qc.clear(); navigate(afterAuthPath(from && from.startsWith('/') ? from : '/'), { replace: true }) }} />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -114,9 +122,9 @@ export function LoginPage() {
         <TextField label="Email" type="email" autoComplete="email" inputMode="email" error={form.formState.errors.email?.message} {...form.register('email')} />
         <TextField label="Password" type="password" autoComplete="current-password" error={form.formState.errors.password?.message} {...form.register('password')} />
         <div className="flex justify-end">
-          <Link to="/forgot-password" className="text-sm text-accent hover:underline">Forgot password?</Link>
+          <Link to="/forgot-password" className={cn(authLink, 'text-sm')}>Forgot password?</Link>
         </div>
-        <Button type="submit" variant="primary" className="w-full" loading={form.formState.isSubmitting}>
+        <Button type="submit" variant="primary" size="lg" className="w-full" loading={form.formState.isSubmitting}>
           Sign in
         </Button>
       </form>
@@ -176,7 +184,7 @@ export function SignupPage() {
     <AuthLayout
       title="Create your account"
       subtitle="Start exploring conversations that remember where they came from."
-      footer={<>Already have an account? <Link to="/login" className="font-medium text-accent hover:underline">Sign in</Link></>}
+      footer={<>Already have an account? <Link to="/login" className={authLink}>Sign in</Link></>}
     >
       <GoogleSignIn onSignedIn={() => navigate(afterAuthPath(from ?? '/'), { replace: true })} />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
@@ -192,9 +200,12 @@ export function SignupPage() {
           ))}
         </ul>
         <TextField label="Confirm password" type="password" autoComplete="new-password" error={form.formState.errors.confirm?.message} {...form.register('confirm')} />
-        <Button type="submit" variant="primary" className="w-full" loading={form.formState.isSubmitting}>
+        <Button type="submit" variant="primary" size="lg" className="w-full" loading={form.formState.isSubmitting}>
           Create account
         </Button>
+        <p className="text-[0.8125rem] text-ink-3">
+          By creating an account you agree to the <Link to="/terms" className={authLink}>Terms</Link> and <Link to="/privacy" className={authLink}>Privacy Policy</Link>.
+        </p>
       </form>
     </AuthLayout>
   )
@@ -237,7 +248,7 @@ export function VerifyEmailPage() {
     <AuthLayout
       title="Verify your email"
       subtitle={email ? `Enter the 6-digit code sent to ${email}.` : 'Enter the 6-digit code from your email.'}
-      footer={<Link to="/login" className="font-medium text-accent hover:underline">Back to sign in</Link>}
+      footer={<Link to="/login" className={authLink}>Back to sign in</Link>}
     >
       {!email ? (
         <Alert tone="warn">
@@ -247,8 +258,8 @@ export function VerifyEmailPage() {
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           {formError && <Alert tone="error">{formError}</Alert>}
           {info && <Alert tone="success">{info}</Alert>}
-          <TextField label="Verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" error={form.formState.errors.code?.message} {...form.register('code')} />
-          <Button type="submit" variant="primary" className="w-full" loading={form.formState.isSubmitting}>
+          <TextField label="Verification code" className="[&_input]:h-[60px] [&_input]:text-center [&_input]:text-2xl [&_input]:font-semibold [&_input]:tracking-[0.5em]" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" error={form.formState.errors.code?.message} {...form.register('code')} />
+          <Button type="submit" variant="primary" size="lg" className="w-full" loading={form.formState.isSubmitting}>
             Verify email
           </Button>
           <Button variant="ghost" className="w-full" onClick={() => void resend()} loading={resending}>
@@ -279,7 +290,7 @@ export function ForgotPasswordPage() {
     }
   })
   return (
-    <AuthLayout title="Reset your password" subtitle={locked ? "We'll email you a link to set your password." : 'We will email you a link to choose a new one.'} footer={locked ? <Link to="/settings/security" className="font-medium text-accent hover:underline">Back to settings</Link> : <Link to="/login" className="font-medium text-accent hover:underline">Back to sign in</Link>}>
+    <AuthLayout title="Reset your password" subtitle={locked ? "We'll email you a link to set your password." : 'We will email you a link to choose a new one.'} footer={locked ? <Link to="/settings/security" className={authLink}>Back to settings</Link> : <Link to="/login" className={authLink}>Back to sign in</Link>}>
       {sent ? (
         <Alert tone="success">{sent}</Alert>
       ) : (
@@ -290,7 +301,7 @@ export function ForgotPasswordPage() {
           ) : (
             <TextField label="Email" type="email" autoComplete="email" error={form.formState.errors.email?.message} {...form.register('email')} />
           )}
-          <Button type="submit" variant="primary" className="w-full" loading={form.formState.isSubmitting}>
+          <Button type="submit" variant="primary" size="lg" className="w-full" loading={form.formState.isSubmitting}>
             Send reset link
           </Button>
         </form>
@@ -320,7 +331,7 @@ export function ResetPasswordPage() {
     }
   })
   return (
-    <AuthLayout title="Choose a new password" footer={<Link to="/login" className="font-medium text-accent hover:underline">Back to sign in</Link>}>
+    <AuthLayout title="Choose a new password" footer={<Link to="/login" className={authLink}>Back to sign in</Link>}>
       {!token ? (
         <Alert tone="error">This reset link is missing its token. Request a new one from <Link to="/forgot-password" className="underline">forgot password</Link>.</Alert>
       ) : (
@@ -328,7 +339,7 @@ export function ResetPasswordPage() {
           {formError && <Alert tone="error">{formError}</Alert>}
           <TextField label="New password" type="password" autoComplete="new-password" error={form.formState.errors.new_password?.message} {...form.register('new_password')} />
           <TextField label="Confirm new password" type="password" autoComplete="new-password" error={form.formState.errors.confirm?.message} {...form.register('confirm')} />
-          <Button type="submit" variant="primary" className="w-full" loading={form.formState.isSubmitting}>
+          <Button type="submit" variant="primary" size="lg" className="w-full" loading={form.formState.isSubmitting}>
             Update password
           </Button>
         </form>
