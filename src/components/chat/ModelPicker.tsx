@@ -156,7 +156,7 @@ export function ModelPicker({ selectionKey, disabled }: { selectionKey: string; 
   const hasBiggerPlan = subscribablePlans(plans).length > 0 || others.length > 0
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative max-sm:static">
       <Button
         variant="ghost"
         size="sm"

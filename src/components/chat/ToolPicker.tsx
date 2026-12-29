@@ -55,7 +55,7 @@ export function ToolPicker({ selection, disabled }: { selection: Selection; disa
   }, [open])
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative max-sm:static">
       <Button
         variant="ghost"
         size="sm"

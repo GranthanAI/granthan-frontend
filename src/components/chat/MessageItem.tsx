@@ -229,7 +229,7 @@ function AssistantMessage({
       )}
 
       {!streaming && !waiting && (m.content || failed) && (
-        <div className="mt-1.5 flex items-center gap-1 text-ink-3 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1 text-ink-3 opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100">
           {!failed && (
             <Button variant="ghost" size="sm" onClick={copy} aria-label={copied ? 'Copied' : 'Copy response'}>
               {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}

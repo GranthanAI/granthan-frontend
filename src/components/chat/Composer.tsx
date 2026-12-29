@@ -202,7 +202,7 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
 
       <div
         className={cn(
-          'rounded-3xl border bg-raised shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent',
+          'relative rounded-3xl border bg-raised shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent',
           dragging ? 'border-accent bg-accent-soft' : 'border-line',
         )}
       >
