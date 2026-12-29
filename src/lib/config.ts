@@ -21,10 +21,10 @@ export const pasteAsFileChars = (): number => {
   return Number.isInteger(n) && n > 0 ? n : 5000
 }
 
-/** Attaching YouTube links: VITE_YOUTUBE_ENABLED, read when asked. Off by default; the backend has its own switch
+/** Attaching YouTube links: VITE_ENABLE_YOUTUBE, read when asked. Off by default; the backend has its own switch
  * (file-service YOUTUBE_ENABLED). Accepts true/1/yes/on. */
 export const youtubeEnabled = (): boolean =>
-  /^(true|1|yes|on)$/i.test(((import.meta.env.VITE_YOUTUBE_ENABLED as string | undefined) ?? '').trim())
+  /^(true|1|yes|on)$/i.test(((import.meta.env.VITE_ENABLE_YOUTUBE as string | undefined) ?? '').trim())
 
 export const REQUEST_TIMEOUT_MS = 30_000
 
