@@ -27,7 +27,7 @@ export function PastedTextChip({ a, onRemove, onRetry, onPutBack }: { a: Attachm
   return (
     <li
       data-testid="pasted-chip"
-      className={cn('flex max-w-full items-start gap-2 rounded-xl border px-2.5 py-1.5 text-xs', failed ? 'border-danger/40 bg-danger-soft' : 'border-line bg-surface')}
+      className={cn('flex max-w-full items-start gap-2 rounded-2xl border px-3 py-2 text-xs', failed ? 'border-danger/40 bg-danger-soft' : 'border-transparent bg-surface')}
     >
       <FileText className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />
       <div className="min-w-0">
@@ -74,7 +74,7 @@ export function PastedTextChip({ a, onRemove, onRetry, onPutBack }: { a: Attachm
         }
       >
         {/* plain text only: React escapes it, so HTML in the paste is shown, never run */}
-        <pre data-autofocus tabIndex={0} className="max-h-[55dvh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line bg-surface p-3 text-xs text-ink">
+        <pre data-autofocus tabIndex={0} className="max-h-[55dvh] overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-surface p-4 text-xs text-ink">
           {text}
         </pre>
       </Dialog>

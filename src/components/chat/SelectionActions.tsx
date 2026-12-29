@@ -100,7 +100,7 @@ export function SelectionActions({
         left,
         transform: above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
       }}
-      className="animate-in z-50 flex items-center gap-0.5 rounded-xl border border-line bg-raised p-1 shadow-pop"
+      className="animate-in z-50 flex items-center gap-0.5 rounded-full border border-line bg-raised p-1 shadow-pop"
     >
       {/* mousedown default-prevented so clicking a button does not clear the selection first */}
       <button
@@ -108,7 +108,7 @@ export function SelectionActions({
         disabled={pending}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => run(onNewBranch)}
-        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink hover:bg-surface-2 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface-2 disabled:opacity-50"
       >
         {pending ? <Spinner className="size-4" /> : <GitBranchPlus className="size-4" aria-hidden />}
         Create new branch
@@ -119,7 +119,7 @@ export function SelectionActions({
         disabled={pending}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => run(onThisBranch)}
-        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-ink hover:bg-surface-2 disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface-2 disabled:opacity-50"
       >
         <MessageSquareQuote className="size-4" aria-hidden />
         In this branch

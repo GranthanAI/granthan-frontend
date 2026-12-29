@@ -173,7 +173,7 @@ export function ModelPicker({ selectionKey, disabled }: { selectionKey: string; 
       </Button>
 
       {open && (
-        <div id={panelId} role="dialog" aria-label="Models" className="animate-in absolute bottom-full left-0 z-30 mb-2 w-[min(22rem,88vw)] rounded-xl border border-line bg-raised p-1.5 shadow-pop">
+        <div id={panelId} role="dialog" aria-label="Models" className="animate-in absolute bottom-full left-0 z-30 mb-2 w-[min(22rem,88vw)] rounded-2xl border border-line bg-raised p-1.5 shadow-pop">
           {sel.switchedNote && <p role="status" data-testid="model-switched-note" className="px-2.5 pb-1.5 pt-1 text-xs text-ink-2">{sel.switchedNote}</p>}
           <div role="radiogroup" aria-label="Model" className="max-h-80 overflow-y-auto">
             {includedGroups.map(({ g, models }) => {

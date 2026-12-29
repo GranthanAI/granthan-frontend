@@ -13,6 +13,8 @@ import {
   Sun,
   X,
 } from 'lucide-react'
+import { planCopy } from '@/content/plans'
+import { useBillingMe } from '@/features/billing/hooks'
 import { ConversationTree, TreeSkeleton } from '@/components/conversation-tree/ConversationTree'
 import { Menu } from '@/components/ui/overlays'
 import { Alert, Button, EmptyState, Logo, Spinner } from '@/components/ui/primitives'
@@ -39,6 +41,7 @@ export function Sidebar({ onNavigate, showClose }: { onNavigate?: () => void; sh
   const navigate = useNavigate()
   const qc = useQueryClient()
   const user = useAuthStore((s) => s.user)
+  const plan = useBillingMe().data?.plan?.code
   const { theme, setTheme, toggleSidebar } = useUiStore()
   const openDialog = useDialogs((s) => s.open)
   const { list, all } = useTreeSource(activeId)
@@ -98,7 +101,7 @@ export function Sidebar({ onNavigate, showClose }: { onNavigate?: () => void; sh
       <div className="space-y-2 px-3 pb-2">
         <Button
           variant="secondary"
-          className="w-full justify-start"
+          className="w-full justify-start rounded-xl border border-line !bg-raised"
           onClick={() => {
             navigate('/')
             onNavigate?.()
@@ -114,7 +117,7 @@ export function Sidebar({ onNavigate, showClose }: { onNavigate?: () => void; sh
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search titles"
             aria-label="Search loaded conversation titles"
-            className="h-9 w-full rounded-lg border border-line bg-raised pl-8 pr-3 text-sm placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+            className="h-10 w-full rounded-xl border border-transparent bg-surface-2 pl-8 pr-3 text-sm placeholder:text-ink-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 pointer-coarse:h-11"
           />
         </div>
       </div>
@@ -151,8 +154,8 @@ export function Sidebar({ onNavigate, showClose }: { onNavigate?: () => void; sh
                     onClick={onNavigate}
                     aria-current={c.conversation_id === activeId ? 'page' : undefined}
                     className={cn(
-                      'block truncate rounded-lg px-3 py-2 text-sm hover:bg-surface-2',
-                      c.conversation_id === activeId ? 'bg-accent-soft font-medium' : 'text-ink-2',
+                      'block truncate rounded-xl px-3 py-2.5 text-sm hover:bg-surface-2',
+                      c.conversation_id === activeId ? 'bg-surface-2 font-semibold' : 'text-ink-2',
                     )}
                   >
                     {c.title}
@@ -191,7 +194,7 @@ export function Sidebar({ onNavigate, showClose }: { onNavigate?: () => void; sh
         )}
       </nav>
 
-      <div className="border-t border-line p-2">
+      <div className="p-2">
         <Menu
           label="Account menu"
           align="left"
@@ -200,14 +203,14 @@ export function Sidebar({ onNavigate, showClose }: { onNavigate?: () => void; sh
           trigger={({ props }) => (
             <button
               {...props}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-surface-2"
+              className="flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left hover:bg-surface-2"
             >
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-canvas">
                 {initials(user?.full_name, user?.email)}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{user?.full_name || 'Account'}</span>
-                <span className="block truncate text-xs text-ink-3">{user?.email}</span>
+                <span className="block truncate text-xs text-ink-3">{plan ? `${planCopy(plan).name} plan · ${user?.email}` : user?.email}</span>
               </span>
             </button>
           )}

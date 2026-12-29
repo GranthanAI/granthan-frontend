@@ -432,7 +432,7 @@ describe('right sidebar', () => {
     render(wrap(<ContextPanel conversation={conv} />))
     await flushUi()
     const names = screen.getAllByRole('tab').map((t) => t.textContent?.trim())
-    expect(names).toEqual(['Details', 'Files', 'Artifacts', 'Notes'])
+    expect(names).toEqual(['Tree', 'Details', 'Files', 'Artifacts', 'Notes'])
     expect(screen.queryByRole('tab', { name: /Memory/ })).toBeNull()
     expect(screen.getByLabelText('Notes for this conversation')).toBeTruthy()
   })

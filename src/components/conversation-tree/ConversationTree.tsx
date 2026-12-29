@@ -126,15 +126,15 @@ const TreeRow = memo(function TreeRow({
     >
       <div
         className={cn(
-          'group flex items-center rounded-lg pr-1 transition-colors',
-          active ? 'bg-accent-soft text-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
+          'group flex items-center rounded-xl pr-1 transition-colors',
+          active ? 'bg-surface-2 text-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
         )}
         style={{ paddingLeft: node.depth * 14 + 2 }}
       >
         {node.depth > 0 && (
           <span
             aria-hidden
-            className="pointer-events-none absolute bottom-1/2 top-0 w-px bg-line"
+            className="pointer-events-none absolute bottom-1/2 top-0 w-px bg-thread"
             style={{ left: node.depth * 14 - 5 }}
           />
         )}
@@ -164,7 +164,7 @@ const TreeRow = memo(function TreeRow({
           title={node.detached ? `${c.title} (branch of a conversation not loaded yet)` : c.title}
           className="min-w-0 flex-1 rounded-md py-1.5 pr-1 text-sm"
         >
-          <span className={cn('block truncate', active && 'font-medium')}>{c.title}</span>
+          <span className={cn('block truncate', active && 'font-semibold')}>{c.title}</span>
           <span className="block text-[11px] leading-4 text-ink-3">{relativeTime(c.updated_at)}</span>
         </Link>
         <Menu

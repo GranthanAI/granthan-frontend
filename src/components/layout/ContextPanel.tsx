@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, FileText, GitBranch, Info, NotebookPen, Rows2, RefreshCw, Shapes, Trash2, X } from 'lucide-react'
+import { Download, FileText, GitBranch, Info, NotebookPen, Network, Rows2, RefreshCw, Shapes, Trash2, X } from 'lucide-react'
 import { Alert, Button, EmptyState, Skeleton, Spinner } from '@/components/ui/primitives'
 import { ConfirmDialog, toast } from '@/components/ui/overlays'
 import { ArtifactsTab } from '@/features/artifacts/ArtifactsTab'
@@ -9,6 +9,8 @@ import { NotesTab } from '@/features/notes/NotesTab'
 import { useDialogs } from '@/features/conversations/dialogs'
 import { useLineage } from '@/features/conversations/hooks'
 import { useBranchContext } from '@/features/conversations/useBranchContext'
+import { useFamily } from '@/features/conversations/useFamily'
+import type { TreeNode } from '@/features/conversations/tree'
 import { useMessages } from '@/features/messages/hooks'
 import { allDocumentIds } from '@/features/uploads/useDocumentContext'
 import { errorMessage } from '@/lib/errors'
@@ -19,6 +21,7 @@ import { useUiStore, type PanelTab } from '@/stores/ui.store'
 import type { Conversation, FileListItem } from '@/types/api'
 
 const tabs: { id: PanelTab; label: string; icon: React.ReactNode }[] = [
+  { id: 'tree', label: 'Tree', icon: <Network className="size-4" /> },
   { id: 'details', label: 'Details', icon: <Info className="size-4" /> },
   { id: 'files', label: 'Files', icon: <FileText className="size-4" /> },
   { id: 'artifacts', label: 'Artifacts', icon: <Shapes className="size-4" /> },
@@ -31,8 +34,8 @@ export function ContextPanel({ conversation }: { conversation: Conversation | un
   const open = panelStack ? tabs.filter((t) => stackTabs.includes(t.id)) : tabs.filter((t) => t.id === panelTab)
   const stacked = open.length > 1
   return (
-    <aside aria-label="Conversation context" className="flex h-full min-h-0 flex-col bg-surface">
-      <div className="flex items-center justify-between border-b border-line px-3 py-2">
+    <aside aria-label="Conversation context" className="flex h-full min-h-0 flex-col bg-canvas [--tree-bg:var(--canvas)]">
+      <div className="flex items-center justify-between border-b border-line px-2 py-2">
         <div role="tablist" aria-label="Context sections" aria-multiselectable={panelStack} className="flex min-w-0 gap-0.5 overflow-x-auto">
           {tabs.map((t) => {
             const active = open.some((o) => o.id === t.id)
@@ -45,11 +48,10 @@ export function ContextPanel({ conversation }: { conversation: Conversation | un
                 aria-controls={`panel-${t.id}`}
                 onClick={() => selectPanelTab(t.id)}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm',
-                  active ? 'bg-accent-soft font-medium text-ink' : 'text-ink-2 hover:bg-surface-2',
+                  'inline-flex min-h-9 shrink-0 items-center rounded-full px-2 text-[0.8125rem] pointer-coarse:min-h-11',
+                  active ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-2 hover:text-ink',
                 )}
               >
-                {t.icon}
                 {t.label}
               </button>
             )
@@ -110,10 +112,53 @@ function PanelBody({ tab, conversation }: { tab: PanelTab; conversation: Convers
         Open or start a conversation to see its details, files and memory context.
       </EmptyState>
     )
+  if (tab === 'tree') return <TreeTab key={conversation.conversation_id} conversationId={conversation.conversation_id} />
   if (tab === 'details') return <DetailsTab conversation={conversation} />
   if (tab === 'files') return <FilesTab conversationId={conversation.conversation_id} />
   if (tab === 'artifacts') return <ArtifactsTab key={conversation.conversation_id} conversation={conversation} />
   return <NotesTab key={conversation.conversation_id} conversationId={conversation.conversation_id} />
+}
+
+/** The open conversation's family: every branch hanging from the one it came from. */
+function TreeTab({ conversationId }: { conversationId: string }) {
+  const { root, isPending, isError } = useFamily(conversationId)
+  if (isPending) return <Skeleton className="h-20" />
+  if (!root)
+    return isError ? (
+      <Alert tone="warn">The tree could not be loaded.</Alert>
+    ) : (
+      <p className="text-sm text-ink-2">This conversation has no branches yet.</p>
+    )
+  return (
+    <nav aria-label="Branch tree" className="thread-tree text-[0.9375rem]">
+      <ul>
+        <TreeItem node={root} activeId={conversationId} />
+      </ul>
+    </nav>
+  )
+}
+
+function TreeItem({ node, activeId }: { node: TreeNode; activeId: string }) {
+  const c = node.conversation
+  const active = c.conversation_id === activeId
+  return (
+    <li>
+      <Link
+        to={`/c/${c.conversation_id}`}
+        aria-current={active ? 'page' : undefined}
+        className={cn('my-0.5 block min-h-10 rounded-xl px-3 py-2 [overflow-wrap:anywhere] pointer-coarse:min-h-11', active ? 'bg-accent font-semibold text-accent-ink' : 'hover:bg-surface-2')}
+      >
+        {c.title}
+      </Link>
+      {node.children.length > 0 && (
+        <ul>
+          {node.children.map((k) => (
+            <TreeItem key={k.conversation.conversation_id} node={k} activeId={activeId} />
+          ))}
+        </ul>
+      )}
+    </li>
+  )
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {

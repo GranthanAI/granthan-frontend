@@ -40,7 +40,7 @@ export function BillingNotice({ denial, onDismiss }: { denial: BillingDenied; on
   const seePlans = a.upgrade && notice.seePlans
   const calm = !['account_blocked', 'billing_unavailable'].includes(denial.reason)
   return (
-    <div role="alert" data-testid="billing-notice" data-reason={denial.reason} className={cn('mb-2 flex items-start gap-2 rounded-lg px-3 py-2 text-xs', calm ? 'bg-surface-2 text-ink-2' : 'bg-warn-soft text-warn')}>
+    <div role="alert" data-testid="billing-notice" data-reason={denial.reason} className={cn('mb-2 flex items-start gap-2 rounded-2xl px-4 py-2.5 text-xs', calm ? 'bg-surface-2 text-ink-2' : 'bg-warn-soft text-warn')}>
       <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1.5">
         <p>{notice.message}</p>
@@ -82,7 +82,7 @@ export function quietMessage(n: StreamNotice): string {
 
 export function QuietNotice({ notice, onDismiss }: { notice: StreamNotice; onDismiss: () => void }) {
   return (
-    <div role="status" data-testid="quiet-notice" className={cn('mb-2 flex items-center gap-2 rounded-lg bg-surface-2 px-3 py-1.5 text-xs text-ink-2')}>
+    <div role="status" data-testid="quiet-notice" className={cn('mb-2 flex items-center gap-2 rounded-2xl bg-surface-2 px-4 py-2 text-xs text-ink-2')}>
       <Info className="size-3.5 shrink-0" aria-hidden />
       <p className="min-w-0 flex-1">
         {quietMessage(notice)}

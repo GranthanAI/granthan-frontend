@@ -78,7 +78,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <BillingBanners />
-          <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2">
+          <header className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-4">
             <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileSidebar(true)} aria-label="Open conversation history">
               <MenuIcon className="size-5" />
             </Button>
@@ -87,7 +87,7 @@ export function AppShell() {
                 <PanelLeftOpen className="size-4" />
               </Button>
             )}
-            <h1 className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{isSettings ? 'Settings' : title}</h1>
+            <h1 className="min-w-0 flex-1 truncate px-2 text-[0.9375rem] font-semibold">{isSettings ? 'Settings' : title}</h1>
             {conversation && (
               <Button variant="ghost" size="sm" onClick={() => openWindow('hierarchy', conversation.conversation_id, { follow: true })} title="Show the branch graph of this conversation">
                 <Network className="size-4" /> <span className="max-sm:hidden">Chat hierarchy</span>
@@ -99,7 +99,7 @@ export function AppShell() {
               </Button>
             )}
             {conversation && !conversation.temporary && (
-              <Button variant="ghost" size="sm" onClick={() => openDialog({ kind: 'share', conversation })} title="Share a read-only snapshot">
+              <Button variant="secondary" size="sm" onClick={() => openDialog({ kind: 'share', conversation })} title="Share a read-only snapshot">
                 <Share2 className="size-4" /> <span className="max-sm:hidden">Share</span>
               </Button>
             )}

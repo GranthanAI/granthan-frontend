@@ -97,7 +97,7 @@ function UserMessage({
     >
       <div
         className={cn(
-          'font-input max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-surface-2 px-4 py-2.5 text-[0.9375rem] leading-relaxed',
+          'font-input max-w-[85%] whitespace-pre-wrap rounded-[20px] rounded-br-[4px] bg-surface px-4 py-3 text-[0.9375rem] leading-relaxed',
           '[overflow-wrap:anywhere]',
           m.status === 'send_failed' && 'ring-1 ring-danger/50',
           m.status === 'sending' && 'opacity-70',
@@ -183,7 +183,7 @@ function AssistantMessage({
           {m.status === 'pending' ? 'Generating a response…' : m.thinkingLonger ? THINK_COPY.pending : 'Thinking…'}
         </div>
       ) : failed ? (
-        <div role="alert" className="flex items-start gap-2 rounded-xl bg-danger-soft px-3.5 py-3 text-sm text-danger">
+        <div role="alert" className="flex items-start gap-2 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div className="min-w-0">
             <p className="font-medium">The response could not be generated.</p>
@@ -279,7 +279,7 @@ function AnsweredBy({ model, noticeKey, think, conversationId }: { model: string
 function Sources({ citations }: { citations: DisplayMessage['citations'] }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="mt-3 rounded-xl border border-line bg-surface">
+    <div className="mt-3 rounded-2xl bg-surface">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}

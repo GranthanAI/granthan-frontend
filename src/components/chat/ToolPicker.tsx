@@ -79,7 +79,7 @@ export function ToolPicker({ selection, disabled }: { selection: Selection; disa
           id={panelId}
           role="dialog"
           aria-label="Modes and tools"
-          className="animate-in absolute bottom-full left-0 z-30 mb-2 w-[min(22rem,88vw)] rounded-xl border border-line bg-raised p-1.5 shadow-pop"
+          className="animate-in absolute bottom-full left-0 z-30 mb-2 w-[min(22rem,88vw)] rounded-2xl border border-line bg-raised p-1.5 shadow-pop"
         >
           {query.isPending ? (
             <div role="status" className="flex items-center gap-2 px-3 py-4 text-sm text-ink-2">

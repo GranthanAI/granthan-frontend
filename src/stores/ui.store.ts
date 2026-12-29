@@ -7,7 +7,7 @@ export const PANEL_MAX_WIDTH = 880
 export const clampPanelWidth = (px: number, viewport = Infinity) =>
   Math.round(Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, px), Math.max(PANEL_MIN_WIDTH, viewport * 0.7)))
 
-export type PanelTab = 'details' | 'files' | 'artifacts' | 'notes'
+export type PanelTab = 'tree' | 'details' | 'files' | 'artifacts' | 'notes'
 
 interface UiState {
   theme: Theme
@@ -44,12 +44,12 @@ export const useUiStore = create<UiState>()(
       sidebarCollapsed: false,
       mobileSidebarOpen: false,
       panelOpen: false,
-      panelTab: 'details',
+      panelTab: 'tree',
       panelStack: false,
       panelWidth: null,
       includeDiagrams: false,
       pasteAsFile: true,
-      stackTabs: ['details'],
+      stackTabs: ['tree'],
       setTheme: (theme) => set({ theme }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setMobileSidebar: (mobileSidebarOpen) => set({ mobileSidebarOpen }),

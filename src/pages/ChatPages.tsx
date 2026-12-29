@@ -62,7 +62,7 @@ export function NewChatPage() {
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8">
         <Logo withName={false} className="[&_svg]:size-12" />
-        <h2 className="mt-5 text-2xl font-semibold tracking-tight">What are we exploring today?</h2>
+        <h2 className="mt-5 text-center text-[clamp(1.75rem,3vw,2.25rem)] font-medium leading-tight tracking-[-0.032em] text-balance">What are we exploring today?</h2>
         <p className="mt-2 max-w-md text-center text-sm text-ink-2">
           Ask anything, attach documents, and branch any conversation to explore different paths without losing the original.
         </p>
@@ -72,7 +72,7 @@ export function NewChatPage() {
               <button
                 disabled={create.isPending}
                 onClick={() => void onSend(ex.text, [], undefined, undefined)}
-                className="flex h-full w-full items-start gap-2.5 rounded-xl border border-line bg-raised p-3.5 text-left text-sm text-ink-2 transition-colors hover:border-accent/50 hover:bg-surface disabled:opacity-60"
+                className="flex h-full w-full items-start gap-2.5 rounded-2xl bg-surface p-4 text-left text-sm text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-60"
               >
                 <span className="mt-0.5 text-accent">{ex.icon}</span>
                 {ex.text}
@@ -87,7 +87,7 @@ export function NewChatPage() {
           onClick={() => setTemporary((t) => !t)}
           aria-pressed={temporary}
           title={TEMP_COPY.tooltip}
-          className={cn('inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm', temporary ? 'bg-accent-soft font-medium' : 'text-ink-2 hover:bg-surface-2')}
+          className={cn('inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm pointer-coarse:h-11', temporary ? 'bg-accent-soft font-medium' : 'text-ink-2 hover:bg-surface-2')}
         >
           <EyeOff className="size-4" aria-hidden /> {TEMP_COPY.toggle}
         </button>
@@ -182,7 +182,7 @@ export function ConversationView({ id, embedded = false }: { id: string; embedde
       {temporaryChat && !embedded && <TemporaryBanner expiresAt={conv.data?.expires_at} />}
       {temporaryChat && !embedded && <LeaveGuard />}
       {editedFrom && (
-        <div role="note" className="border-b border-line bg-surface px-4 py-2 text-xs text-ink-2">
+        <div role="note" className="mx-auto w-full max-w-3xl border-b border-line px-4 py-2 text-xs text-ink-3">
           {EDIT_COPY.editedBanner}
           {editedFrom.parent_conversation_id && (
             <>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AlertCircle, ArrowUp, CheckCircle2, FileText, Paperclip, Quote, RefreshCw, Workflow, Wrench, X, SquarePlay } from 'lucide-react'
+import { AlertCircle, CheckCircle2, FileText, Paperclip, Quote, RefreshCw, Workflow, Wrench, X, SquarePlay } from 'lucide-react'
 import { Button, Spinner } from '@/components/ui/primitives'
 import { FILE_POLICY, pasteAsFileChars, youtubeEnabled } from '@/lib/config'
 import { cn, formatBytes } from '@/lib/utils'
@@ -202,7 +202,7 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
 
       <div
         className={cn(
-          'rounded-2xl border bg-raised shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20',
+          'rounded-3xl border bg-raised shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent',
           dragging ? 'border-accent bg-accent-soft' : 'border-line',
         )}
       >
@@ -227,7 +227,7 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
           </ul>
         )}
         {quote && (
-          <div className="mx-3 mt-3 flex items-start gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs">
+          <div className="mx-3 mt-3 flex items-start gap-2 rounded-2xl bg-surface px-3 py-2 text-xs">
             <Quote className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
             <p className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap text-ink-2" title={quote}>{quote}</p>
             <button onClick={() => clearQuote(draftKey)} aria-label="Remove quoted text" className="rounded p-0.5 text-ink-3 hover:text-ink">
@@ -260,8 +260,8 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
               <li
                 key={`doc-${d.id}`}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs',
-                  d.included ? 'border-line bg-surface' : 'border-dashed border-line text-ink-3',
+                  'flex items-center gap-1.5 rounded-2xl border px-2.5 py-1 text-xs',
+                  d.included ? 'border-transparent bg-surface' : 'border-dashed border-line text-ink-3',
                 )}
               >
                 {isYoutubeDocName(d.name) ? <SquarePlay className="size-3.5 shrink-0 text-ink-3" aria-hidden /> : <FileText className="size-3.5 shrink-0 text-ink-3" aria-hidden />}
@@ -298,10 +298,10 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
           placeholder={placeholder ?? 'Message GranthanAI…'}
           enterKeyHint="send"
           aria-invalid={tooLong || undefined}
-          className="font-input block max-h-[40dvh] w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-[0.9375rem] leading-6 placeholder:text-ink-3 focus:outline-none"
+          className="font-input block max-h-[40dvh] w-full resize-none bg-transparent px-5 pb-1 pt-4 text-[0.9375rem] leading-6 placeholder:text-ink-3 focus:outline-none"
         />
-        <div className="flex items-center justify-between gap-2 px-2 pb-2">
-          <div className="flex items-center gap-1">
+        <div className="flex items-end justify-between gap-2 px-3 pb-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             <input
               ref={fileInput}
               type="file"
@@ -313,8 +313,9 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
                 e.target.value = ''
               }}
             />
-            <Button variant="ghost" size="icon" onClick={() => fileInput.current?.click()} aria-label="Attach files" title={`Attach ${FILE_POLICY.label} files`}>
+            <Button variant="ghost" size="icon" className="sm:w-auto sm:px-3" onClick={() => fileInput.current?.click()} aria-label="Attach files" title={`Attach ${FILE_POLICY.label} files`}>
               <Paperclip className="size-4" />
+              <span className="text-sm max-sm:hidden">Attach</span>
             </Button>
             {youtubeEnabled() && (
               <Button variant="ghost" size="icon" onClick={() => setYtOpen(true)} aria-label="Attach YouTube link" title="Attach a YouTube video's transcript">
@@ -334,14 +335,13 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
           </div>
           <Button
             variant="primary"
-            size="icon"
             onClick={() => void submit()}
             disabled={!canSend}
             aria-label="Send message"
             title={reason ?? 'Send (Enter)'}
-            className="rounded-full"
+            className="shrink-0 rounded-full px-5"
           >
-            {submitting || busy ? <Spinner /> : <ArrowUp className="size-4" />}
+            {submitting || busy ? <Spinner /> : 'Send'}
           </Button>
         </div>
       </div>
@@ -372,8 +372,8 @@ function AttachmentChip({ a, onRemove, onRetry }: { a: Attachment; onRemove: () 
   return (
     <li
       className={cn(
-        'flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs',
-        failed ? 'border-danger/40 bg-danger-soft' : 'border-line bg-surface',
+        'flex max-w-full items-center gap-2 rounded-2xl border px-3 py-2 text-xs',
+        failed ? 'border-danger/40 bg-danger-soft' : 'border-transparent bg-surface',
       )}
     >
       <FileText className="size-4 shrink-0 text-ink-3" aria-hidden />
@@ -417,7 +417,7 @@ function YoutubeChip({ i, onRemove, onRetry }: { i: YoutubeItem; onRemove: () =>
   return (
     <li
       data-testid="youtube-chip"
-      className={cn('flex max-w-full items-center gap-2 rounded-xl border px-2.5 py-1.5 text-xs', failed ? 'border-danger/40 bg-danger-soft' : 'border-line bg-surface')}
+      className={cn('flex max-w-full items-center gap-2 rounded-2xl border px-3 py-2 text-xs', failed ? 'border-danger/40 bg-danger-soft' : 'border-transparent bg-surface')}
     >
       <SquarePlay className="size-4 shrink-0 text-ink-3" aria-hidden />
       <div className="min-w-0">
