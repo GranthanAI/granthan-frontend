@@ -4,7 +4,7 @@ import { LegalLinks } from '@/features/legal/LegalLayout'
 import { Check, Minus, Sparkles } from 'lucide-react'
 import { Alert, Button, Logo, Skeleton } from '@/components/ui/primitives'
 import { CheckoutDialog, changeDirection, type CheckoutKind } from '@/features/billing/CheckoutDialog'
-import { useBillingMe, useModelCatalog, usePlans, useWallet } from '@/features/billing/hooks'
+import { useBillingMe, useGstRegistered, useModelCatalog, usePlans, useWallet } from '@/features/billing/hooks'
 import { includedByGroup, includedLine, joinNames, planIncludes, subscribablePlans } from '@/features/billing/includedModels'
 import { TopupDialog } from '@/features/billing/TopupDialog'
 import { errorMessage } from '@/lib/errors'
@@ -25,12 +25,13 @@ const HIGHLIGHTS: Array<[string, string]> = [
   ['support', ROW_LABELS.support],
 ]
 
-/** Public: reachable signed in and signed out. Prices are GST-inclusive INR from /billing/plans. */
+/** Public: reachable signed in and signed out. Prices are INR from /billing/plans (GST-inclusive when the seller is registered). */
 export function PricingPage() {
   const status = useRestoreSession()
   const navigate = useNavigate()
   const plans = usePlans()
   const signedIn = status === 'authenticated'
+  const gst = useGstRegistered()
   const me = useBillingMe().data
   const [interval, setInterval] = useState<BillingInterval>('month')
   const [checkout, setCheckout] = useState<{ kind: CheckoutKind; plan: PlanEntry } | null>(null)
@@ -80,7 +81,7 @@ export function PricingPage() {
         <section className="mx-auto max-w-2xl pb-10 pt-14 text-center">
           <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Plans and pricing</h1>
           <p className="mt-4 text-base text-ink-2">{PRICING_COPY.subtitle}</p>
-          <p className="mt-1 text-sm text-ink-3">All prices are in Indian rupees and include GST.</p>
+          <p className="mt-1 text-sm text-ink-3">All prices are in Indian rupees{gst ? ' and include GST' : ''}.</p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-xl border border-line bg-surface p-1 text-sm">
@@ -152,7 +153,7 @@ export function PricingPage() {
                           <span className="text-4xl font-semibold tracking-tight">{isFree ? '₹0' : formatPaise(price!)}</span>
                           {!isFree && <span className="text-sm text-ink-3">/ {interval === 'year' ? 'year' : 'month'}</span>}
                         </p>
-                        <p className="mt-1 text-xs text-ink-3">{isFree ? 'Free forever' : 'Includes GST'}</p>
+                        {(isFree || gst) && <p className="mt-1 text-xs text-ink-3">{isFree ? 'Free forever' : 'Includes GST'}</p>}
                       </>
                     )}
                   </div>
@@ -203,7 +204,7 @@ export function PricingPage() {
                           <li key={k.code} className="rounded-lg border border-line bg-surface px-3 py-1.5 font-medium">{formatPaise(k.price_paise)}</li>
                         ))}
                       </ul>
-                      <p className="text-xs text-ink-3">Prices include GST. {PAYG_COPY.ultra} {PAYG_COPY.validity(plan.payg.credit_validity_months)}</p>
+                      <p className="text-xs text-ink-3">{gst && 'Prices include GST. '}{PAYG_COPY.ultra} {PAYG_COPY.validity(plan.payg.credit_validity_months)}</p>
                     </div>
                   )}
                 </li>

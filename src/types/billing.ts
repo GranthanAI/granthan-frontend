@@ -46,6 +46,8 @@ export interface PlanEntry {
 export interface PlansResponse {
   catalog_version: number | string
   currency: 'INR'
+  /** Whether the seller is GST registered. false = no GST wording anywhere and no GSTIN field. */
+  gst_registered: boolean
   gst_inclusive: boolean
   plans: PlanEntry[]
 }

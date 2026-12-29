@@ -6,13 +6,13 @@ import { Dialog } from '@/components/ui/overlays'
 import { Alert, Button, Spinner, TextField } from '@/components/ui/primitives'
 import { errorMessage } from '@/lib/errors'
 import { formatIstDate, formatPaise } from '@/lib/format'
-import { gstinError } from '@/lib/gstin'
+import { gstinError, hiddenGstin } from '@/lib/gstin'
 import { cn, uuid } from '@/lib/utils'
 import { authService } from '@/services/auth.service'
 import { billingService } from '@/services/billing.service'
 import { qk } from '@/lib/query-keys'
 import type { BillingInterval, ChangeQuote, PlanEntry, PlansResponse } from '@/types/billing'
-import { useBillingMe, useBillingProfile, useGstStates, usePlans } from './hooks'
+import { useBillingMe, useBillingProfile, useGstRegistered, useGstStates, usePlans } from './hooks'
 import { useCheckoutFlow } from './useCheckoutFlow'
 
 export type CheckoutKind = 'subscribe' | 'change' | 'resume'
@@ -49,7 +49,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Collects what GST needs, then runs the payment (Razorpay or the simulator) and shows the result. */
+/** Collects the billing details (state; GSTIN from a registered seller's customers), then runs the payment (Razorpay or the simulator) and shows the result. */
 export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Props) {
   const me = useBillingMe().data
   const plans = usePlans().data
@@ -59,6 +59,7 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
   const price = plan?.prices[interval]
   const qc = useQueryClient()
   const states = useGstStates()
+  const gst = useGstRegistered()
   const profile = useBillingProfile()
   // billing's quote for a change / resume: shown as is, and the Pay button carries its amount
   const quoteKey = ['billing', 'quote', kind, plan?.code ?? '', interval] as const
@@ -92,7 +93,7 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
   const attemptKey = useRef<string | null>(null)
   const resend = useMutation({ mutationFn: () => authService.resendVerification(email) })
 
-  const gErr = gstinError(gstin, stateCode)
+  const gErr = gst ? gstinError(gstin, stateCode) : null
   const needsDetails = kind === 'subscribe'
   const detailsOk = !needsDetails || (!!stateCode && !gErr)
 
@@ -104,12 +105,12 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
     if (kind === 'subscribe') {
       // keep what was entered for next time (future invoices only); a failure here never blocks the payment
       void billingService
-        .saveProfile({ billing_email: email, state_code: stateCode, gstin: gstin.trim().toUpperCase() || null, legal_name: legalName.trim() || null })
+        .saveProfile({ billing_email: email, state_code: stateCode, gstin: (gst ? gstin.trim().toUpperCase() : hiddenGstin(gstin, stateCode, legalName)) || null, legal_name: legalName.trim() || null })
         .then((p) => qc.setQueryData(qk.billingProfile, p))
         .catch(() => undefined)
       flow.begin(() =>
         billingService.checkout(
-          { plan_code: plan.code, interval, state_code: stateCode, email, ...(legalName.trim() ? { legal_name: legalName.trim() } : {}), ...(gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}) },
+          { plan_code: plan.code, interval, state_code: stateCode, email, ...(legalName.trim() ? { legal_name: legalName.trim() } : {}), ...(gst && gstin.trim() ? { gstin: gstin.trim().toUpperCase() } : {}) },
           key,
         ),
       )
@@ -151,7 +152,7 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
           <div className="rounded-xl border border-line bg-surface px-3.5 py-3 text-sm">
             <div className="flex items-baseline justify-between">
               <span className="font-medium">{planName} · {interval === 'year' ? 'yearly' : 'monthly'}</span>
-              {price != null && <span className="font-semibold">{formatPaise(price)} <span className="text-xs font-normal text-ink-3">incl. GST</span></span>}
+              {price != null && <span className="font-semibold">{formatPaise(price)}{gst && <span className="text-xs font-normal text-ink-3"> incl. GST</span>}</span>}
             </div>
             {kind !== 'subscribe' && quote.isPending && <p role="status" className="mt-2 flex items-center gap-2 text-xs text-ink-3"><Spinner className="size-3" /> Working out the amounts…</p>}
             {kind !== 'subscribe' && quote.data && <p className="mt-2 text-xs text-ink-2" data-testid="change-copy">{quoteCopy(quote.data)}</p>}
@@ -172,18 +173,20 @@ export function CheckoutDialog({ kind, plan: planProp, interval, onClose }: Prop
                   <option value="">Select your state…</option>
                   {(states.data?.states ?? []).map((s) => <option key={s.code} value={s.code}>{s.name} ({s.code})</option>)}
                 </select>
-                {touched && !stateCode && <span role="alert" className="mt-1 block text-xs text-danger">Choose your state: it decides which GST applies.</span>}
+                {touched && !stateCode && <span role="alert" className="mt-1 block text-xs text-danger">{gst ? 'Choose your state: it decides which GST applies.' : 'Choose your state.'}</span>}
               </label>
               <TextField label="Business name (optional)" value={legalName} onChange={(e) => { attemptKey.current = null; setLegalName(e.target.value) }} maxLength={200} disabled={busy} autoComplete="organization" />
-              <TextField
-                label="GSTIN (optional)"
-                value={gstin}
-                onChange={(e) => { attemptKey.current = null; setGstin(e.target.value.toUpperCase()) }}
-                maxLength={15}
-                disabled={busy}
-                hint="Add it to get a GST invoice in your business name."
-                error={gstin && gErr ? gErr : undefined}
-              />
+              {gst && (
+                <TextField
+                  label="GSTIN (optional)"
+                  value={gstin}
+                  onChange={(e) => { attemptKey.current = null; setGstin(e.target.value.toUpperCase()) }}
+                  maxLength={15}
+                  disabled={busy}
+                  hint="Add it to get a GST invoice in your business name."
+                  error={gstin && gErr ? gErr : undefined}
+                />
+              )}
             </form>
           )}
 

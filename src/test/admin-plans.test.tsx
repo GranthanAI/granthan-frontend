@@ -8,7 +8,7 @@ import { AdminLayout } from '@/features/admin/AdminLayout'
 import { PlanEditorPage } from '@/features/admin/PlanEditorPage'
 import { errorsFor, fromPaise, nextVersion, toPaise } from '@/features/admin/planEditorModel'
 import { useAuthStore } from '@/stores/auth.store'
-import { mePro } from './billing-fixtures'
+import { mePro, plansResponse } from './billing-fixtures'
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
@@ -54,6 +54,7 @@ function mock(role: string, o: { draft?: () => Response; publish?: () => Respons
     calls.push({ method, path, body: init?.body && typeof init.body === 'string' ? JSON.parse(init.body) : null, headers: (init?.headers ?? {}) as Record<string, string> })
     if (path === '/auth/me') return json(200, { id: 's', email: 's@example.com', is_email_verified: true, status: 'ACTIVE', role })
     if (path === '/billing/me') return json(200, mePro)
+    if (path === '/billing/plans') return json(200, plansResponse)
     if (path === '/billing/admin/catalog' && method === 'GET') return json(200, CATALOG_RESPONSE)
     if (path === '/billing/admin/model-prices') return json(200, { prices: [{ model: 'm-fast', provider: 'groq' }, { model: 'm-extra', provider: 'acme' }] })
     if (path === '/billing/admin/catalog/export.yaml') return new Response('catalog_version: x\n', { status: 200, headers: { 'content-type': 'application/yaml' } })

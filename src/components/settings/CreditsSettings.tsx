@@ -5,7 +5,7 @@ import { toast } from '@/components/ui/overlays'
 import { SettingsSection } from '@/components/settings/controls'
 import { WhatsIncluded } from '@/components/billing/WhatsIncluded'
 import { TopupDialog } from '@/features/billing/TopupDialog'
-import { useWallet } from '@/features/billing/hooks'
+import { useGstRegistered, useWallet } from '@/features/billing/hooks'
 import { errorMessage } from '@/lib/errors'
 import { formatIstDate, formatPaise } from '@/lib/format'
 import { qk } from '@/lib/query-keys'
@@ -37,11 +37,12 @@ export function expiringSoon(wallet: Wallet | null): { amount: number; at: strin
 export function CreditsSettings() {
   const { enabled, wallet } = useWallet()
   const [topup, setTopup] = useState(false)
+  const gst = useGstRegistered()
   if (!enabled) return null
   const soon = expiringSoon(wallet)
   return (
     <>
-      <SettingsSection title="Credits" description="Pay as you Go credits, including GST. They cover any message that goes beyond what your plan includes.">
+      <SettingsSection title="Credits" description={`Pay as you Go credits${gst ? ', including GST' : ''}. They cover any message that goes beyond what your plan includes.`}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm" data-testid="credits-summary">
           <dt className="text-ink-3">Balance</dt>
           <dd className="font-semibold" data-testid="credits-balance">{formatPaise(wallet?.balance_paise ?? 0)}</dd>
@@ -64,6 +65,7 @@ export function CreditsSettings() {
 
 function SpendCap({ wallet }: { wallet: Wallet | null }) {
   const qc = useQueryClient()
+  const gst = useGstRegistered()
   const cap = wallet?.monthly_cap_paise ?? null
   const [rupees, setRupees] = useState<string | null>(null)
   const shown = rupees ?? (cap != null ? String(cap / 100) : '')
@@ -85,7 +87,7 @@ function SpendCap({ wallet }: { wallet: Wallet | null }) {
       </p>
       {save.isError && <Alert tone="error">{errorMessage(save.error)}</Alert>}
       <form noValidate className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (whole) save.mutate(Number(shown.trim()) * 100) }}>
-        <TextField label="Cap in rupees (GST included)" inputMode="numeric" value={shown} onChange={(e) => setRupees(e.target.value)} error={invalid ? 'Enter a whole number of rupees.' : undefined} className="w-56" />
+        <TextField label={gst ? 'Cap in rupees (GST included)' : 'Cap in rupees'} inputMode="numeric" value={shown} onChange={(e) => setRupees(e.target.value)} error={invalid ? 'Enter a whole number of rupees.' : undefined} className="w-56" />
         <Button type="submit" variant="primary" loading={save.isPending} disabled={!whole}>Save cap</Button>
         {cap != null && <Button onClick={() => save.mutate(null)} disabled={save.isPending}>Remove cap</Button>}
       </form>

@@ -10,13 +10,14 @@ import { authService } from '@/services/auth.service'
 import { billingService } from '@/services/billing.service'
 import type { TopupProof } from '@/types/billing'
 import type { PaymentProof } from './checkout-env'
-import { useBillingProfile, useWallet } from './hooks'
+import { useBillingProfile, useGstRegistered, useWallet } from './hooks'
 import { useCheckoutFlow } from './useCheckoutFlow'
 
 /** Buy credits: pick a pack, pay in the simulator popup or Razorpay (the same handling as a subscription), then confirm. */
 export function TopupDialog({ onClose }: { onClose: () => void }) {
   const { payg } = useWallet()
   const profile = useBillingProfile()
+  const gst = useGstRegistered()
   const user = useQuery({ queryKey: ['auth', 'me'], queryFn: () => authService.me(), staleTime: 60_000 })
   const email = profile.data?.billing_email || user.data?.email || ''
   const packs = payg?.payg?.topup_packs ?? []
@@ -60,7 +61,7 @@ export function TopupDialog({ onClose }: { onClose: () => void }) {
                   onClick={() => { attemptKey.current = null; setPack(p.code) }}
                   className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left text-sm ${chosen === p.code ? 'border-accent bg-accent-soft' : 'border-line hover:bg-surface-2'}`}>
                   <span className="font-medium">{formatPaise(p.price_paise)}</span>
-                  <span className="text-xs text-ink-3">incl. GST</span>
+                  {gst && <span className="text-xs text-ink-3">incl. GST</span>}
                 </button>
               ))}
             </div>

@@ -1,6 +1,11 @@
 /** Same shape billing enforces: 2 digits, 5 letters, 4 digits, letter, 1-9/A-Z, Z, check character. */
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/
 
+/** What to save while the GSTIN field is hidden: the stored one only while it would still be accepted, so nothing unseen can fail. */
+export function hiddenGstin(gstin: string, stateCode: string, legalName: string): string {
+  return legalName.trim() && !gstinError(gstin, stateCode) ? gstin.trim().toUpperCase() : ''
+}
+
 /** Returns an error message, or null when the GSTIN is acceptable for this state. An empty GSTIN is fine (it is optional). */
 export function gstinError(gstin: string, stateCode: string): string | null {
   const g = gstin.trim().toUpperCase()

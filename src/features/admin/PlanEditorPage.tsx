@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { groupLabel } from '@/content/plans'
+import { useGstRegistered } from '@/features/billing/hooks'
 import { Alert, Button, Skeleton, TextField } from '@/components/ui/primitives'
 import { saveBlob } from '@/lib/download'
 import { ApiError, errorMessage, toApiError } from '@/lib/errors'
@@ -225,6 +226,7 @@ function LimitsEditor({ plan, onChange, canWrite, errors }: { plan: CatalogPlan;
 
 function PlanCard({ plan, canWrite, errors, onChange }: { plan: CatalogPlan; canWrite: boolean; errors: string[]; onChange: (fn: (p: CatalogPlan) => void) => void }) {
   const paid = plan.code !== 'free'
+  const gst = useGstRegistered()
   return (
     <section className="space-y-4 rounded-2xl border border-line bg-raised p-5" aria-label={`Plan ${plan.code}`}>
       <h2 className="text-lg font-semibold">{cap(plan.code)}</h2>
@@ -233,7 +235,7 @@ function PlanCard({ plan, canWrite, errors, onChange }: { plan: CatalogPlan; can
         <div className="grid gap-3 sm:grid-cols-2">
           {(['month', 'year'] as const).map((i) => (
             <div key={i}>
-              <MoneyField label={`Price per ${i} (₹, GST included)`} disabled={!canWrite} paise={plan.prices?.[i]} onPaise={(n) => onChange((p) => { p.prices = { ...(p.prices ?? {}), [i]: n } })}
+              <MoneyField label={`Price per ${i} (₹${gst ? ', GST included' : ''})`} disabled={!canWrite} paise={plan.prices?.[i]} onPaise={(n) => onChange((p) => { p.prices = { ...(p.prices ?? {}), [i]: n } })}
                 hint={plan.prices?.[i] != null && !Number.isNaN(plan.prices[i]) ? `Stored as ${plan.prices[i]} paise` : undefined} />
               <Field errs={errorsFor(errors, plan.code, `prices.${i}`)} />
             </div>

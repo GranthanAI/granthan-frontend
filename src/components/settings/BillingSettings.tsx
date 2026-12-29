@@ -8,10 +8,10 @@ import { SettingsSection } from '@/components/settings/controls'
 import { CheckoutDialog } from '@/features/billing/CheckoutDialog'
 import { CreditsSettings } from '@/components/settings/CreditsSettings'
 import { WhatsIncluded } from '@/components/billing/WhatsIncluded'
-import { invalidateBilling, useBillingMe, useBillingProfile, useGstStates, useInvoices, usePlans } from '@/features/billing/hooks'
+import { invalidateBilling, useBillingMe, useBillingProfile, useGstRegistered, useGstStates, useInvoices, usePlans } from '@/features/billing/hooks'
 import { saveBlob, safeFileName } from '@/lib/download'
 import { toApiError, errorMessage } from '@/lib/errors'
-import { fieldErrors, gstinError } from '@/lib/gstin'
+import { fieldErrors, gstinError, hiddenGstin } from '@/lib/gstin'
 import { qk } from '@/lib/query-keys'
 import { formatIstDate, formatLimit, formatPaise } from '@/lib/format'
 import { billingService } from '@/services/billing.service'
@@ -32,6 +32,7 @@ export function BillingSettings() {
   const meQuery = useBillingMe()
   const me = meQuery.data
   const plans = usePlans().data
+  const gst = useGstRegistered()
   const [resuming, setResuming] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const qc = useQueryClient()
@@ -63,7 +64,7 @@ export function BillingSettings() {
 
   return (
     <>
-      <SettingsSection title="Billing" description="Your plan, how it renews, and your invoices. Prices include GST.">
+      <SettingsSection title="Billing" description={`Your plan, how it renews, and your invoices.${gst ? ' Prices include GST.' : ''}`}>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm" data-testid="plan-summary">
           <dt className="text-ink-3">Plan</dt>
           <dd className="font-medium">
@@ -216,10 +217,11 @@ function Table({ rows, empty, onDownload, busy, credit }: { rows: Invoice[]; emp
   )
 }
 
-/** Billing email, GST state and optional GSTIN: saved to billing, applied to FUTURE invoices only. */
+/** Billing email, state and (registered seller only) optional GSTIN: saved to billing, applied to FUTURE invoices only. */
 function BillingDetails() {
   const profile = useBillingProfile()
   const states = useGstStates()
+  const gst = useGstRegistered()
   const qc = useQueryClient()
   const [email, setEmail] = useState('')
   const [stateCode, setStateCode] = useState('')
@@ -235,7 +237,7 @@ function BillingDetails() {
     setLegalName(profile.data.legal_name ?? '')
   }
   const save = useMutation({
-    mutationFn: () => billingService.saveProfile({ billing_email: email.trim(), state_code: stateCode, gstin: gstin.trim().toUpperCase() || null, legal_name: legalName.trim() || null }),
+    mutationFn: () => billingService.saveProfile({ billing_email: email.trim(), state_code: stateCode, gstin: (gst ? gstin.trim().toUpperCase() : hiddenGstin(gstin, stateCode, legalName)) || null, legal_name: legalName.trim() || null }),
     onSuccess: (p) => {
       qc.setQueryData(qk.billingProfile, p)
       setServer({})
@@ -243,8 +245,8 @@ function BillingDetails() {
     },
     onError: (e) => setServer(fieldErrors(toApiError(e).problemErrors)),
   })
-  const gErr = gstin ? gstinError(gstin, stateCode) : null
-  const nameErr = gstin && !legalName.trim() ? 'Required when a GSTIN is given.' : null
+  const gErr = gst && gstin ? gstinError(gstin, stateCode) : null
+  const nameErr = gst && gstin && !legalName.trim() ? 'Required when a GSTIN is given.' : null
   const emailErr = email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) ? 'Enter a valid email address.' : null
   const valid = !!email.trim() && !emailErr && !!stateCode && !gErr && !nameErr
 
@@ -264,8 +266,8 @@ function BillingDetails() {
             </select>
             {server.state_code && <span role="alert" className="mt-1 block text-xs text-danger">{server.state_code}</span>}
           </label>
-          <TextField label="GSTIN (optional)" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} maxLength={15} error={(gErr ?? server.gstin) || undefined} />
-          <TextField label="Legal name" value={legalName} onChange={(e) => setLegalName(e.target.value)} maxLength={200} error={nameErr ?? server.legal_name} hint="The name on a GST invoice." />
+          {gst && <TextField label="GSTIN (optional)" value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} maxLength={15} error={(gErr ?? server.gstin) || undefined} />}
+          <TextField label="Legal name" value={legalName} onChange={(e) => setLegalName(e.target.value)} maxLength={200} error={nameErr ?? server.legal_name} hint={gst ? 'The name on a GST invoice.' : 'The name on your invoices.'} />
           <Button type="submit" variant="primary" loading={save.isPending} disabled={!valid}>Save billing details</Button>
         </form>
       )}

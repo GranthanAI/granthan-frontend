@@ -97,6 +97,7 @@ export const modelsMax: MyModelsResponse = {
 export const plansResponse: PlansResponse = {
   catalog_version: 3,
   currency: 'INR',
+  gst_registered: true,
   gst_inclusive: true,
   plans: [
     { code: 'free', version: 1, rank: 0, prices: {}, groups: ['fast'], extra_models: ['openai/gpt-oss-120b', 'claude-haiku-5-5', 'gpt-6-luna'], limits: FREE_LIMITS },
