@@ -1,3 +1,4 @@
+import { youtubeEnabled } from '@/lib/config'
 import { PLAN_COPY, ROW_LABELS, WORDS, YES_ROWS, groupLabel, planCopy } from '@/content/plans'
 import { formatLimit, formatMb, formatPaise } from '@/lib/format'
 import type { CatalogModel, PlanEntry } from '@/types/billing'
@@ -63,10 +64,10 @@ export function buildRows(plans: PlanEntry[], catalog?: CatalogModel[]): TableRo
     { key: 'reading', label: ROW_LABELS.reading, cells: by((p) => reading(L(p).context_tokens)) },
     { key: 'documents', label: ROW_LABELS.documents, cells: by((p) => formatLimit(L(p).documents_per_tree)) },
     { key: 'fileSize', label: ROW_LABELS.fileSize, cells: by((p) => size(L(p).file_size_mb)) },
-    {
+    ...(youtubeEnabled() ? [{
       key: 'youtube', label: ROW_LABELS.youtube,
       cells: by((p) => (L(p).youtube_per_month === -1 ? each(p, 'youtube_video', WORDS.unlimited) : formatLimit(L(p).youtube_per_month))),
-    },
+    }] : []),
     {
       key: 'storage', label: ROW_LABELS.storage,
       cells: by((p) => {

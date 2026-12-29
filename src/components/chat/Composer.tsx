@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowUp, CheckCircle2, FileText, Paperclip, Quote, RefreshCw, Workflow, Wrench, X, SquarePlay } from 'lucide-react'
 import { Button, Spinner } from '@/components/ui/primitives'
-import { FILE_POLICY, pasteAsFileChars } from '@/lib/config'
+import { FILE_POLICY, pasteAsFileChars, youtubeEnabled } from '@/lib/config'
 import { cn, formatBytes } from '@/lib/utils'
 import { useAttachments, type Attachment } from '@/features/uploads/useAttachments'
 import { useDocumentContext } from '@/features/uploads/useDocumentContext'
@@ -316,9 +316,11 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
             <Button variant="ghost" size="icon" onClick={() => fileInput.current?.click()} aria-label="Attach files" title={`Attach ${FILE_POLICY.label} files`}>
               <Paperclip className="size-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => setYtOpen(true)} aria-label="Attach YouTube link" title="Attach a YouTube video's transcript">
-              <SquarePlay className="size-4" />
-            </Button>
+            {youtubeEnabled() && (
+              <Button variant="ghost" size="icon" onClick={() => setYtOpen(true)} aria-label="Attach YouTube link" title="Attach a YouTube video's transcript">
+                <SquarePlay className="size-4" />
+              </Button>
+            )}
             <ToolPicker selection={tools} disabled={busy} />
             <ModelPicker selectionKey={draftKey} disabled={busy} />
             <ThinkToggle selectionKey={draftKey} disabled={busy} />

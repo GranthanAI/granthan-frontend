@@ -43,6 +43,8 @@ preview: { host: '127.0.0.1', port: 3000, strictPort: true, proxy: tunnelProxy, 
     environment: 'happy-dom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // the YouTube tests run with the feature on; it is off by default
+    env: { VITE_YOUTUBE_ENABLED: 'true' },
     // The default pool fails with EPERM on Windows; keep the default elsewhere (CI runs on Linux).
     ...(process.platform === 'win32' ? { pool: 'vmThreads' as const, maxWorkers: 4 } : {}),
   },
