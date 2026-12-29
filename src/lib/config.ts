@@ -15,6 +15,12 @@ export const supportEmail = (): string => ((import.meta.env.VITE_SUPPORT_EMAIL a
 export const connectorsEnabled = (): boolean =>
   /^(true|1|yes|on)$/i.test(((import.meta.env.VITE_ENABLE_CONNECTORS as string | undefined) ?? '').trim())
 
+/** A paste of at least this many characters is attached as a .txt file (VITE_PASTE_AS_FILE_CHARS, default 5000), read when asked. */
+export const pasteAsFileChars = (): number => {
+  const n = Number(((import.meta.env.VITE_PASTE_AS_FILE_CHARS as string | undefined) ?? '').trim())
+  return Number.isInteger(n) && n > 0 ? n : 5000
+}
+
 export const REQUEST_TIMEOUT_MS = 30_000
 
 /** File Service policy (file-service ALLOWED_EXTENSIONS / MAX_UPLOAD_SIZE_BYTES; see BACKEND_FOR_FRONTEND.md section 9). */

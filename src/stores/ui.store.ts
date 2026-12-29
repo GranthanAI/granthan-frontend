@@ -19,6 +19,8 @@ interface UiState {
   panelStack: boolean
   /** Composer toggle "Include diagram if necessary": sent with each message so the model may add a Mermaid/Manim diagram. */
   includeDiagrams: boolean
+  /** Settings → AI preferences: a long paste in the message box is attached as a .txt file. */
+  pasteAsFile: boolean
   /** User-chosen width of the right panel in px (null = default for the current mode). */
   panelWidth: number | null
   stackTabs: PanelTab[]
@@ -29,6 +31,7 @@ interface UiState {
   setPanelStack: (on: boolean) => void
   setPanelWidth: (px: number | null) => void
   setIncludeDiagrams: (on: boolean) => void
+  setPasteAsFile: (on: boolean) => void
   /** A tab click: opens only that section, or in stack mode adds/removes it (the last open section stays). */
   selectPanelTab: (tab: PanelTab) => void
   closePanel: () => void
@@ -45,6 +48,7 @@ export const useUiStore = create<UiState>()(
       panelStack: false,
       panelWidth: null,
       includeDiagrams: false,
+      pasteAsFile: true,
       stackTabs: ['details'],
       setTheme: (theme) => set({ theme }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
@@ -57,6 +61,7 @@ export const useUiStore = create<UiState>()(
         }),
       setPanelWidth: (panelWidth) => set({ panelWidth }),
       setIncludeDiagrams: (includeDiagrams) => set({ includeDiagrams }),
+      setPasteAsFile: (pasteAsFile) => set({ pasteAsFile }),
       setPanelStack: (panelStack) => set((s) => ({ panelStack, stackTabs: [s.panelTab] })),
       selectPanelTab: (tab) =>
         set((s) => {
@@ -70,7 +75,7 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'granthan-ui',
-      partialize: (s) => ({ theme: s.theme, sidebarCollapsed: s.sidebarCollapsed, panelStack: s.panelStack, panelWidth: s.panelWidth, includeDiagrams: s.includeDiagrams }),
+      partialize: (s) => ({ theme: s.theme, sidebarCollapsed: s.sidebarCollapsed, panelStack: s.panelStack, panelWidth: s.panelWidth, includeDiagrams: s.includeDiagrams, pasteAsFile: s.pasteAsFile }),
     },
   ),
 )

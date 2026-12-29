@@ -9,6 +9,7 @@ import { useMyModels } from '@/features/billing/hooks'
 import { defaultModelId } from '@/features/billing/model-selection'
 import { useAllModes } from '@/features/custom-modes/useCustomModes'
 import { ApiError, toApiError } from '@/lib/errors'
+import { useUiStore } from '@/stores/ui.store'
 import { cn } from '@/lib/utils'
 import { SUGGEST_COPY } from '@/content/quickwins'
 import { VoiceSettings } from '@/features/voice/VoiceSettings'
@@ -37,6 +38,23 @@ const pick = (p: Preferences): Draft => ({
 })
 
 const sameTools = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i])
+
+/** Stored in this browser only, like the other interface settings; applies at once. */
+function PasteSettings() {
+  const on = useUiStore((s) => s.pasteAsFile)
+  const set = useUiStore((s) => s.setPasteAsFile)
+  return (
+    <SettingsSection title="Pasting" description="This choice is stored on this device only.">
+      <label className="flex cursor-pointer items-start gap-3 text-sm">
+        <input type="checkbox" role="switch" className="mt-0.5 size-4 shrink-0 accent-accent" checked={on} onChange={(e) => set(e.target.checked)} />
+        <span>
+          <span className="font-medium text-ink">Turn long pasted text into a file</span>
+          <span className="block text-xs text-ink-2">A long paste in the message box is attached as a text file instead of filling the box.</span>
+        </span>
+      </label>
+    </SettingsSection>
+  )
+}
 
 /** Settings → AI preferences. Defaults apply to future messages; per-message choices still win. */
 export function AiPreferencesSettings() {
@@ -270,6 +288,8 @@ export function AiPreferencesSettings() {
           </Button>
         </div>
       </SettingsSection>
+
+      <PasteSettings />
 
       <VoiceSettings />
 

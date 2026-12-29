@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AlertCircle, ArrowUp, CheckCircle2, FileText, Paperclip, Quote, RefreshCw, Workflow, Wrench, X, SquarePlay } from 'lucide-react'
 import { Button, Spinner } from '@/components/ui/primitives'
-import { FILE_POLICY } from '@/lib/config'
+import { FILE_POLICY, pasteAsFileChars } from '@/lib/config'
 import { cn, formatBytes } from '@/lib/utils'
 import { useAttachments, type Attachment } from '@/features/uploads/useAttachments'
 import { useDocumentContext } from '@/features/uploads/useDocumentContext'
+import { PastedTextChip } from '@/features/uploads/PastedTextChip'
+import { usePastedStore } from '@/features/uploads/pasted.store'
+import { asTyped, PASTED_TEXT_PROMPT, shouldAttachPaste } from '@/features/uploads/pastedText'
 import { useYoutubeSources, type YoutubeItem } from '@/features/uploads/useYoutubeSources'
 import { YoutubeLinkDialog } from '@/features/uploads/YoutubeLinkDialog'
 import { canRetry, isFailure, isYoutubeDocName, PHASE_LABEL, youtubeDocTitle } from '@/features/uploads/youtube'
@@ -47,7 +50,7 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
   const draft = useDraftStore((s) => s.drafts[draftKey] ?? '')
   const setDraft = useDraftStore((s) => s.set)
   const clearDraft = useDraftStore((s) => s.clear)
-  const att = useAttachments(conversationId)
+  const att = useAttachments(conversationId, draftKey)
   const yt = useYoutubeSources(conversationId)
   const [ytOpen, setYtOpen] = useState(false)
   const closeYt = useCallback(() => setYtOpen(false), [])
@@ -64,6 +67,25 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
   // bumps on every send: dictation stops with it
   const [sentCount, setSentCount] = useState(0)
 
+  const pasteAsFile = useUiStore((s) => s.pasteAsFile)
+  // counts conversions, so each one is announced once
+  const [attachedPastes, setAttachedPastes] = useState(0)
+  const caret = useRef<number | null>(null)
+
+  const kept = usePastedStore((s) => s.kept[draftKey])
+  const { restore } = att
+  useEffect(() => {
+    if (kept) restore(usePastedStore.getState().take(draftKey))
+  }, [kept, draftKey, restore])
+
+  // after "Put back in message": focus, with the cursor behind the inserted text
+  useLayoutEffect(() => {
+    if (caret.current === null) return
+    ref.current?.focus()
+    ref.current?.setSelectionRange(caret.current, caret.current)
+    caret.current = null
+  }, [draft])
+
   // Auto-grow up to ~40% of the viewport.
   useLayoutEffect(() => {
     const el = ref.current
@@ -78,7 +100,9 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
 
   const text = draft.trim()
   const tooLong = formatQuoted(quote, draft).length > MAX_MESSAGE_CHARS
-  const canSend = !!text && !tooLong && !busy && !submitting && !att.blocking && !yt.blocking
+  // A ready pasted text can be sent on its own; other files need some text.
+  const hasPasted = att.items.some((a) => a.pasted !== undefined && a.phase === 'ready')
+  const canSend = (!!text || hasPasted) && !tooLong && !busy && !submitting && !att.blocking && !yt.blocking
   const reason = busy
     ? 'Wait for the current response to finish'
     : att.blocking || yt.blocking
@@ -88,22 +112,53 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
   const submit = async () => {
     if (!canSend) return
     setSubmitting(true)
+    const attached = att.items.map((a) => a.localId)
+    const pasted = att.items.filter((a) => a.pasted !== undefined && a.phase === 'ready')
+    const pastedIds = pasted.map((a) => a.documentId!)
+    let ok = false
     try {
       // New attachments plus still-usable documents from earlier in the conversation (no duplicates).
       const fileIds = [...new Set([...docs.includedIds, ...att.readyIds, ...yt.readyIds])]
       // The selected excerpt (if any) is sent with the prompt as a quote block.
-      const ok = await onSend(formatQuoted(quote, text), fileIds, tools.explicitTools, tools.explicitMode)
+      att.markSending(pasted.map((a) => a.localId), true)
+      usePastedStore.getState().remember(pasted, { text, quote })
+      ok = await onSend(formatQuoted(quote, text || PASTED_TEXT_PROMPT), fileIds, tools.explicitTools, tools.explicitMode)
       if (ok) {
         setSentCount((n) => n + 1)
         clearDraft(draftKey)
         clearQuote(draftKey)
-        att.clear()
+        att.clear(attached)
         yt.clear()
         tools.clear()
       }
     } finally {
+      if (!ok) {
+        att.markSending(pasted.map((a) => a.localId), false)
+        usePastedStore.getState().forget(pastedIds)
+      }
       setSubmitting(false)
     }
+  }
+
+  /** Only a paste turns into a file; typing, dictation and drafts set from code never do. */
+  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const data = e.clipboardData
+    if (!pasteAsFile || !data || data.files.length > 0 || Array.from(data.types).includes('Files')) return
+    const pasted = data.getData('text/plain')
+    const { selectionStart, selectionEnd } = e.currentTarget
+    if (!shouldAttachPaste({ pasted, draft, selectionStart, selectionEnd, quote, threshold: pasteAsFileChars(), max: MAX_MESSAGE_CHARS })) return
+    e.preventDefault()
+    att.addPasted(pasted, docs.documents.map((d) => d.name))
+    setAttachedPastes((n) => n + 1)
+  }
+
+  const fitsInMessage = (pasted: string) => formatQuoted(quote, draft + asTyped(pasted)).length <= MAX_MESSAGE_CHARS
+  const putBack = (a: Attachment) => {
+    const insert = asTyped(a.pasted!)
+    const at = ref.current?.selectionEnd ?? draft.length
+    caret.current = at + insert.length
+    att.remove(a.localId)
+    setDraft(draftKey, draft.slice(0, at) + insert + draft.slice(at))
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -153,9 +208,19 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
       >
         {(att.items.length > 0 || yt.items.length > 0) && (
           <ul className="flex flex-wrap gap-2 px-3 pt-3" aria-label="Attachments">
-            {att.items.map((a) => (
-              <AttachmentChip key={a.localId} a={a} onRemove={() => att.remove(a.localId)} onRetry={() => void att.retry(a.localId)} />
-            ))}
+            {att.items.map((a) =>
+              a.pasted === undefined ? (
+                <AttachmentChip key={a.localId} a={a} onRemove={() => att.remove(a.localId)} onRetry={() => void att.retry(a.localId)} />
+              ) : (
+                <PastedTextChip
+                  key={a.localId}
+                  a={a}
+                  onRemove={() => att.remove(a.localId)}
+                  onRetry={() => void att.retry(a.localId)}
+                  onPutBack={fitsInMessage(a.pasted) ? () => putBack(a) : undefined}
+                />
+              ),
+            )}
             {yt.items.map((i) => (
               <YoutubeChip key={i.localId} i={i} onRemove={() => yt.remove(i.localId)} onRetry={() => yt.retry(i.localId)} />
             ))}
@@ -229,6 +294,7 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
           value={draft}
           onChange={(e) => setDraft(draftKey, e.target.value)}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           placeholder={placeholder ?? 'Message GranthanAI…'}
           enterKeyHint="send"
           aria-invalid={tooLong || undefined}
@@ -276,6 +342,9 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
             {submitting || busy ? <Spinner /> : <ArrowUp className="size-4" />}
           </Button>
         </div>
+      </div>
+      <div aria-live="polite" className="sr-only">
+        {attachedPastes > 0 && <span key={attachedPastes}>Long text attached as a file</span>}
       </div>
       <YoutubeLinkDialog open={ytOpen} onClose={closeYt} onSubmit={(urls) => yt.add(urls)} />
       <p className="mt-2 text-center text-xs text-ink-3" aria-live="polite">

@@ -144,6 +144,7 @@ come from the API, never from constants in the UI (the one exception is the GST 
 |---|---|
 | `VITE_API_BASE_URL` | Gateway base URL including `/api/v1`. The simulator popup is opened on **this origin** and only messages from it are accepted. |
 | `VITE_SUPPORT_EMAIL` | Optional. Target of "Contact support" (a `mailto:`). Default `support@granthan.ai`. |
+| `VITE_PASTE_AS_FILE_CHARS` | Optional. A paste of at least this many characters in the message box becomes an attached `.txt` file (default 5000). |
 
 For the payment simulator to hand its result back, the page you open must be exactly the origin that billing-service
 has as `FRONTEND_ORIGIN` (the dev value is `http://localhost:5173`), and the API host must be on the same site (the refresh

@@ -7,6 +7,9 @@ import { invalidateBilling } from '@/features/billing/hooks'
 import { modelForRequest, useLastRequestedModel } from '@/features/billing/model-selection'
 import { reportBillingError, useBillingNoticeStore } from '@/stores/billing-notice.store'
 import { useDraftStore } from '@/stores/draft.store'
+import { useQuoteStore } from '@/stores/quote.store'
+import { formatQuoted } from '@/lib/quote'
+import { usePastedStore } from '@/features/uploads/pasted.store'
 import { currentThink } from '@/features/think/think'
 import { editService } from '@/services/quickwins.service'
 import { messageService } from '@/services/message.service'
@@ -358,8 +361,8 @@ export function sendMessage(
     qc,
     cid,
     think,
-    trigger: (signal) =>
-      messageService.send(
+    trigger: async (signal) => {
+      const ack = await messageService.send(
         cid,
         {
           content,
@@ -372,12 +375,21 @@ export function sendMessage(
         },
         idempotencyKey,
         signal,
-      ),
+      )
+      usePastedStore.getState().forget(fileIds)
+      return ack
+    },
     onTriggerError: (message, error) => {
       // A billing refusal is shown as an inline notice above the composer and the text goes back into the draft.
       if (reportBillingError(cid, error)) {
         const draft = useDraftStore.getState()
-        if (!draft.drafts[cid]) draft.set(cid, content)
+        // A pasted text comes back as its chip, with only what was typed in the box (not the stand-in prompt).
+        const typed = usePastedStore.getState().handBack(cid, fileIds)
+        if (!draft.drafts[cid]) {
+          if (!typed) draft.set(cid, content)
+          else if (typed.text) draft.set(cid, formatQuoted(typed.quote, typed.text))
+          else if (typed.quote) useQuoteStore.getState().set(cid, typed.quote)
+        }
         useChatStore.getState().patch(cid, (r) => ({ ...r, pendingUser: null }))
         return
       }
