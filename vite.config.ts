@@ -29,13 +29,13 @@ export default defineConfig(({ mode }) => ({
 preview: { host: '127.0.0.1', port: 3000, strictPort: true, proxy: tunnelProxy, allowedHosts: ngrokHosts },
   build: {
     sourcemap: false,
-    chunkSizeWarningLimit: 700, // the markdown chunk is lazy-loaded with the first assistant message
+    chunkSizeWarningLimit: 700, // the big chunks (Markdown, diagrams) are lazy-loaded when an answer needs them
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          markdown: ['react-markdown', 'remark-gfm', 'remark-math', 'rehype-katex', 'rehype-highlight'],
-        },
+        // React alone is split out. A hand-made "markdown" chunk used to swallow React's JSX runtime, so every page
+        // (the signed-out home page too) downloaded the whole Markdown stack; Markdown is lazy and splits by itself.
+        manualChunks: (id) =>
+          /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]|commonjsHelpers/.test(id) ? 'react' : undefined,
       },
     },
   },
