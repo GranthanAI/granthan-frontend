@@ -3,46 +3,49 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens: semantic colours switch with the .dark class; components never use raw palette colours. */
+/* Design tokens: semantic colours switch with the .dark class; components never use raw palette colours.
+   Indigo (--accent) is for the active thread, links, focus and selection; main buttons are ink. */
 :root {
   --canvas: #ffffff;
-  --surface: #f7f7f8;
-  --surface-2: #efeff2;
+  --surface: #f5f5f7;
+  --surface-2: #ebebef;
   --raised: #ffffff;
-  --line: #e4e4e9;
-  --ink: #17171c;
-  --ink-2: #5b5b68;
-  --ink-3: #8b8b98;
+  --line: #dedee4;
+  --ink: #15151a;
+  --ink-2: #54545f;
+  --ink-3: #696975;
   --accent: #4f46e5;
   --accent-ink: #ffffff;
-  --accent-soft: #eceafd;
-  --danger: #c62828;
-  --danger-soft: #fdecec;
-  --ok: #19794b;
-  --ok-soft: #e4f5ec;
-  --warn: #a35a00;
-  --warn-soft: #fdf1de;
-  --code-bg: #f4f4f7;
+  --accent-soft: #ecebfd;
+  --thread: #cfcfd8;
+  --danger: #b3261e;
+  --danger-soft: #fcebea;
+  --ok: #176c43;
+  --ok-soft: #e3f4eb;
+  --warn: #8a4b00;
+  --warn-soft: #fcf0dd;
+  --code-bg: #f5f5f7;
   color-scheme: light;
 }
 .dark {
-  --canvas: #101014;
-  --surface: #17171c;
-  --surface-2: #202027;
-  --raised: #1c1c22;
-  --line: #2b2b34;
-  --ink: #ececf1;
-  --ink-2: #a6a6b3;
-  --ink-3: #7b7b88;
-  --accent: #8b85ff;
+  --canvas: #0e0e12;
+  --surface: #17171d;
+  --surface-2: #22222a;
+  --raised: #1b1b22;
+  --line: #30303a;
+  --ink: #f0f0f4;
+  --ink-2: #b0b0bc;
+  --ink-3: #91919e;
+  --accent: #9a95ff;
   --accent-ink: #11111a;
-  --accent-soft: #25234a;
-  --danger: #ff7b7b;
-  --danger-soft: #3a1c1f;
-  --ok: #5fd39a;
-  --ok-soft: #14301f;
-  --warn: #f0b35a;
-  --warn-soft: #36280f;
+  --accent-soft: #28264d;
+  --thread: #3b3b47;
+  --danger: #ff8a80;
+  --danger-soft: #3a1d1e;
+  --ok: #6bd6a1;
+  --ok-soft: #15301f;
+  --warn: #f2ba6a;
+  --warn-soft: #35280f;
   --code-bg: #14141a;
   color-scheme: dark;
 }
@@ -65,8 +68,9 @@
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-thread: var(--thread);
   --color-code: var(--code-bg);
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
   --radius-card: 0.875rem;
   --shadow-pop: 0 8px 30px rgb(0 0 0 / 0.14), 0 1px 3px rgb(0 0 0 / 0.1);
@@ -169,13 +173,13 @@ body {
   font-weight: var(--input-font-weight, inherit);
   font-style: var(--input-font-style, inherit);
   /* --win-scale is set by floating windows so chat text follows the window size */
-  font-size: calc(var(--input-font-size, 0.9375rem) * var(--win-scale, 1));
+  font-size: calc(var(--input-font-size, 1rem) * var(--win-scale, 1));
 }
 .font-response {
   font-family: var(--response-font-family, inherit);
   font-weight: var(--response-font-weight, inherit);
   font-style: var(--response-font-style, inherit);
-  font-size: calc(var(--response-font-size, 0.9375rem) * var(--win-scale, 1));
+  font-size: calc(var(--response-font-size, 1rem) * var(--win-scale, 1));
 }
 
 /* Bold inside replies is the chosen weight plus a step, capped at 800. The browser default (`bolder`) jumps a
@@ -187,7 +191,7 @@ body {
 
 /* Rendered Markdown */
 .prose-chat {
-  font-size: 1em; /* follows .font-response, default 0.9375rem */
+  font-size: 1em; /* follows .font-response, default 1rem */
   line-height: 1.7;
   overflow-wrap: anywhere;
 }

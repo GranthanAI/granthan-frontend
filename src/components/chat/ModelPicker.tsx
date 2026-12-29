@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useInRouterContext } from 'react-router-dom'
 import { Cpu } from 'lucide-react'
-import { Button } from '@/components/ui/primitives'
+import { Button, buttonClass } from '@/components/ui/primitives'
 import { toast } from '@/components/ui/overlays'
 import { GROUP_DESCRIPTIONS, PAYG_COPY, PRICING_COPY, groupLabel, planCopy } from '@/content/plans'
 import { usePaygPlan, usePlans } from '@/features/billing/hooks'
@@ -236,7 +236,7 @@ export function ModelPicker({ selectionKey, disabled }: { selectionKey: string; 
               <p>{infoText(info, plans, prices?.[info.group.group])}</p>
               <div className="mt-2 flex items-center gap-2">
                 {hasBiggerPlan && (
-                  <PricingLink onNavigate={() => { setInfo(null); setOpen(false) }} className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-sm font-medium text-accent-ink">
+                  <PricingLink onNavigate={() => { setInfo(null); setOpen(false) }} className={buttonClass('primary', 'sm')}>
                     {PRICING_COPY.seePlans}
                   </PricingLink>
                 )}

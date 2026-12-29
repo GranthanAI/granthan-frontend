@@ -6,7 +6,7 @@ import { Composer } from '@/components/chat/Composer'
 import { SelectionActions } from '@/components/chat/SelectionActions'
 import { useSelectionBranch } from '@/features/conversations/useSelectionBranch'
 import { MessageList } from '@/components/chat/MessageList'
-import { Alert, Button, Logo, Skeleton } from '@/components/ui/primitives'
+import { Alert, Button, Logo, Skeleton, buttonClass } from '@/components/ui/primitives'
 import { toast } from '@/components/ui/overlays'
 import { useConversation, useCreateConversation } from '@/features/conversations/hooks'
 import {
@@ -157,7 +157,7 @@ export function ConversationView({ id, embedded = false }: { id: string; embedde
         </p>
         <div className="flex gap-2">
           {!missing && <Button onClick={() => void conv.refetch()}>Try again</Button>}
-          <Link to="/" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink">
+          <Link to="/" className={buttonClass()}>
             Start a new chat
           </Link>
         </div>

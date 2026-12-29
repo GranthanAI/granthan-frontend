@@ -8,19 +8,25 @@ export function Spinner({ className }: { className?: string }) {
 }
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
-type Size = 'sm' | 'md' | 'icon'
+type Size = 'sm' | 'md' | 'lg' | 'icon'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink hover:opacity-90',
-  secondary: 'border border-line bg-raised text-ink hover:bg-surface-2',
+  primary: 'bg-ink text-canvas hover:bg-ink/85',
+  secondary: 'bg-surface-2 text-ink hover:bg-line',
   ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
-  danger: 'bg-danger text-accent-ink hover:opacity-90',
+  danger: 'border border-line text-danger hover:bg-danger-soft',
 }
+// touch targets are at least 44px on touch screens; a mouse gets the compact sizes
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-sm gap-1.5',
-  md: 'h-10 px-4 text-sm gap-2',
-  icon: 'size-9 justify-center',
+  sm: 'h-9 px-3.5 text-sm gap-1.5 pointer-coarse:h-11',
+  md: 'h-11 px-5 text-[0.9375rem] gap-2',
+  lg: 'h-12 px-6 text-base gap-2',
+  icon: 'size-9 justify-center pointer-coarse:size-11',
 }
+
+/** The same look for links that act as buttons. */
+export const buttonClass = (variant: Variant = 'primary', size: Size = 'md', className?: string) =>
+  cn('inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full font-semibold transition-colors', variants[variant], sizes[size], className)
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
@@ -38,13 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type ?? 'button'}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-colors',
-        'disabled:cursor-not-allowed disabled:opacity-50',
-        variants[variant],
-        sizes[size],
-        className,
-      )}
+      className={buttonClass(variant, size, cn('disabled:cursor-not-allowed disabled:opacity-50', className))}
       {...rest}
     >
       {loading && <Spinner />}
@@ -70,7 +70,7 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
   const describedBy = error ? `${fid}-err` : hint ? `${fid}-hint` : undefined
   return (
     <div className={className}>
-      <label htmlFor={fid} className="mb-1.5 block text-sm font-medium text-ink">
+      <label htmlFor={fid} className="mb-1.5 block text-[0.9375rem] font-semibold text-ink">
         {label}
       </label>
       <div className="relative">
@@ -81,10 +81,10 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
           aria-invalid={!!error || undefined}
           aria-describedby={describedBy}
           className={cn(
-            'h-10 w-full rounded-lg border bg-raised px-3 text-sm text-ink placeholder:text-ink-3',
+            'h-12 w-full rounded-xl border bg-raised px-3.5 text-base text-ink placeholder:text-ink-3',
             'transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
             error ? 'border-danger' : 'border-line',
-            isPassword && 'pr-10',
+            isPassword && 'pr-12',
           )}
           {...rest}
         />
@@ -94,7 +94,7 @@ export const TextField = forwardRef<HTMLInputElement, FieldProps>(function TextF
             onClick={() => setShown((s) => !s)}
             aria-label={shown ? 'Hide password' : 'Show password'}
             aria-pressed={shown}
-            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-ink-3 hover:text-ink"
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-ink-3 hover:text-ink"
           >
             {shown ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
@@ -135,7 +135,7 @@ export function Alert({
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cn('flex items-start gap-2.5 rounded-lg px-3 py-2.5 text-sm', cls, className)}
+      className={cn('flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm', cls, className)}
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div className="min-w-0 flex-1">{children}</div>
@@ -150,8 +150,8 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function Logo({ className, withName = true }: { className?: string; withName?: boolean }) {
   return (
-    <span className={cn('inline-flex items-center gap-2 font-semibold tracking-tight', className)}>
-      <svg viewBox="0 0 32 32" className="size-7 shrink-0" aria-hidden>
+    <span className={cn('inline-flex items-center gap-[9px] font-semibold tracking-[-0.02em]', className)}>
+      <svg viewBox="0 0 32 32" className="size-[26px] shrink-0" aria-hidden>
         <rect width="32" height="32" rx="8" className="fill-accent" />
         <path
           d="M10 9v14M10 16h6a6 6 0 0 0 6-6"

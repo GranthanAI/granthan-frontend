@@ -70,7 +70,7 @@ export function ToolPicker({ selection, disabled }: { selection: Selection; disa
         <Wand2 className="size-4" />
         <span className="max-sm:hidden">Modes</span>
         {active > 0 && (
-          <span className="rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-ink">{active}</span>
+          <span className="rounded-full bg-ink px-1.5 text-xs font-semibold text-canvas">{active}</span>
         )}
       </Button>
 

@@ -76,13 +76,13 @@ export function Dialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         className={cn(
-          'animate-in relative max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl border border-line bg-raised p-5 shadow-pop sm:max-w-md sm:rounded-2xl',
+          'animate-in relative max-h-[90dvh] w-full overflow-y-auto rounded-t-[28px] border border-line bg-raised p-6 shadow-pop sm:max-w-md sm:rounded-[28px]',
           className,
         )}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="text-base font-semibold text-ink">
+            <h2 id={titleId} className="text-xl font-semibold tracking-tight text-ink">
               {title}
             </h2>
             {description && (
@@ -232,7 +232,7 @@ export function Menu({
           role="menu"
           aria-label={label}
           className={cn(
-            'animate-in absolute z-40 min-w-48 rounded-xl border border-line bg-raised p-1 shadow-pop',
+            'animate-in absolute z-40 min-w-48 rounded-2xl border border-line bg-raised p-1 shadow-pop',
             up ? 'bottom-full mb-1' : 'mt-1',
             align === 'right' ? 'right-0' : 'left-0',
           )}
@@ -252,7 +252,7 @@ export function Menu({
                   it.onSelect()
                 }}
                 className={cn(
-                  'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm',
+                  'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm',
                   'focus:bg-surface-2 focus:outline-none hover:bg-surface-2 disabled:opacity-50',
                   it.danger ? 'text-danger' : 'text-ink',
                 )}

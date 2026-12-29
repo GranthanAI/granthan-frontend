@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { buttonClass } from '@/components/ui/primitives'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { SHARE_COPY } from '@/content/quickwins'
@@ -85,7 +86,7 @@ export function PublicSharePage() {
     <div className="min-h-dvh bg-canvas text-ink">
       <header className="flex h-12 items-center justify-between border-b border-line px-4">
         <span className="text-sm font-semibold">GranthanAI</span>
-        <Link to="/signup" className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-sm font-medium text-accent-ink">
+        <Link to="/signup" className={buttonClass('primary', 'sm')}>
           {SHARE_COPY.tryIt}
         </Link>
       </header>

@@ -17,7 +17,7 @@ const GENERIC_FALLBACK: Record<Exclude<FontCategory, 'Generic'>, string> = {
 
 /** Generic stacks that exist on every device. The ids are stored in saved preferences, so they stay stable. */
 const GENERIC: FontFamilyOption[] = [
-  { id: 'default', label: 'Default (Inter)', css: '', category: 'Generic' },
+  { id: 'default', label: 'Default (Hanken Grotesk)', css: '', category: 'Generic' },
   { id: 'system', label: 'System UI', css: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", category: 'Generic' },
   { id: 'humanist', label: 'Humanist sans', css: "'Segoe UI', Candara, 'Gill Sans', Optima, Calibri, sans-serif", category: 'Generic' },
   { id: 'rounded', label: 'Rounded', css: "ui-rounded, 'Hiragino Maru Gothic ProN', Quicksand, Nunito, 'Segoe UI', sans-serif", category: 'Generic' },

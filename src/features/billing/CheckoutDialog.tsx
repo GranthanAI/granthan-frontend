@@ -3,7 +3,7 @@ import { Link, useInRouterContext } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, ExternalLink } from 'lucide-react'
 import { Dialog } from '@/components/ui/overlays'
-import { Alert, Button, Spinner, TextField } from '@/components/ui/primitives'
+import { Alert, Button, Spinner, TextField, buttonClass } from '@/components/ui/primitives'
 import { errorMessage } from '@/lib/errors'
 import { formatIstDate, formatPaise } from '@/lib/format'
 import { gstinError, hiddenGstin } from '@/lib/gstin'
@@ -229,7 +229,7 @@ function actionLabel(kind: CheckoutKind, q: ChangeQuote | undefined, price: numb
 
 function Success({ planName, onClose }: { planName: string; onClose: () => void }) {
   const inRouter = useInRouterContext()
-  const cls = 'inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink'
+  const cls = buttonClass()
   return (
     <div className="space-y-4 text-center" data-testid="checkout-success">
       <CheckCircle2 className="mx-auto size-10 text-ok" aria-hidden />

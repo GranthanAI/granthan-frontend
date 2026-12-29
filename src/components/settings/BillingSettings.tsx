@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
-import { Alert, Button, Skeleton, TextField } from '@/components/ui/primitives'
+import { Alert, Button, Skeleton, TextField, buttonClass } from '@/components/ui/primitives'
 import { ConfirmDialog, toast } from '@/components/ui/overlays'
 import { SettingsSection } from '@/components/settings/controls'
 import { CheckoutDialog } from '@/features/billing/CheckoutDialog'
@@ -96,13 +96,13 @@ export function BillingSettings() {
         </dl>
 
         {me.status === 'past_due' && me.payment_action_url && (
-          <Alert tone="error" action={<a href={me.payment_action_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-sm font-medium text-accent-ink">Pay now</a>}>
+          <Alert tone="error" action={<a href={me.payment_action_url} target="_blank" rel="noopener noreferrer" className={buttonClass('primary', 'sm')}>Pay now</a>}>
             Your last payment failed. Pay now to keep {cap(me.plan.code)}.
           </Alert>
         )}
 
         <div className="flex flex-wrap gap-2">
-          <Link to="/pricing" className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink">
+          <Link to="/pricing" className={buttonClass()}>
             {paid ? 'Change plan' : 'Upgrade'}
           </Link>
           {paid && ending && <Button onClick={() => setResuming(true)}>Resume</Button>}
