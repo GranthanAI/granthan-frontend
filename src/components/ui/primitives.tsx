@@ -148,21 +148,26 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn('skeleton h-4', className)} />
 }
 
+/** The brand mark (a G whose crossbar is two branches merging) and, unless `withName` is false, the wordmark. */
 export function Logo({ className, withName = true }: { className?: string; withName?: boolean }) {
   return (
-    <span className={cn('inline-flex items-center gap-[9px] font-semibold tracking-[-0.02em]', className)}>
-      <svg viewBox="0 0 32 32" className="size-[26px] shrink-0" aria-hidden>
-        <rect width="32" height="32" rx="8" className="fill-accent" />
+    <span className={cn('inline-flex items-center gap-[9px] tracking-[-0.025em]', className)}>
+      <svg viewBox="271 205 210 210" className="size-[26px] shrink-0" fill="none" aria-hidden>
+        <path d="M438 241A92.5 92.5 0 1 0 468.5 310" className="stroke-(--brand)" strokeWidth="25" strokeLinecap="round" />
         <path
-          d="M10 9v14M10 16h6a6 6 0 0 0 6-6"
-          fill="none"
-          className="stroke-accent-ink"
-          strokeWidth="2.4"
-          strokeLinecap="round"
+          d="M361 275H375C403 275 408 310 441 310H468M361 345H375C403 345 408 310 441 310"
+          className="stroke-(--brand)"
+          strokeWidth="19"
+          strokeLinejoin="round"
         />
-        <circle cx="22" cy="22" r="2.4" className="fill-accent-ink" />
+        <circle cx="361" cy="275" r="19" className="fill-(--brand-dot)" />
+        <circle cx="361" cy="345" r="19" className="fill-(--brand-dot)" />
       </svg>
-      {withName && <span>GranthanAI</span>}
+      {withName && (
+        <span className="whitespace-nowrap text-[1.1875rem] leading-none">
+          <span className="font-bold">Granthan</span> AI
+        </span>
+      )}
     </span>
   )
 }

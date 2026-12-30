@@ -15,10 +15,6 @@ export interface TableRow {
 
 const rupees = (paise: number) => formatPaise(paise)
 
-function reading(n: number): string {
-  if (n === -1) return WORDS.fullWindow
-  return `${Math.round(n / 1000)}k tokens`
-}
 const size = (mb: number): string => (mb === -1 ? WORDS.unlimited : formatMb(mb))
 
 /** "Fast, Smart (3 of 5 models), Advanced": the groups a plan includes, partial groups say how many models. */
@@ -61,7 +57,6 @@ export function buildRows(plans: PlanEntry[], catalog?: CatalogModel[]): TableRo
     { key: 'branches', label: ROW_LABELS.branches, cells: by((p) => formatLimit(L(p).branches_per_tree)) },
     { key: 'messagesPerConversation', label: ROW_LABELS.messagesPerConversation, cells: by((p) => formatLimit(L(p).messages_per_conversation)) },
     { key: 'memoryFacts', label: ROW_LABELS.memoryFacts, cells: by((p) => formatLimit(L(p).memory_facts)) },
-    { key: 'reading', label: ROW_LABELS.reading, cells: by((p) => reading(L(p).context_tokens)) },
     { key: 'documents', label: ROW_LABELS.documents, cells: by((p) => formatLimit(L(p).documents_per_tree)) },
     { key: 'fileSize', label: ROW_LABELS.fileSize, cells: by((p) => size(L(p).file_size_mb)) },
     ...(youtubeEnabled() ? [{

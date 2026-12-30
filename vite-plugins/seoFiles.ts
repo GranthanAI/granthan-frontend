@@ -24,7 +24,17 @@ export function seoFiles(siteUrl: string | undefined): Plugin {
   return {
     name: 'granthan-seo-files',
     apply: 'build',
-    transformIndexHtml: () => (origin ? [{ tag: 'meta', attrs: { property: 'og:url', content: `${origin}/` }, injectTo: 'head' as const }] : []),
+    transformIndexHtml: () => {
+      if (!origin) return []
+      const meta = (attrs: Record<string, string>) => ({ tag: 'meta', attrs, injectTo: 'head' as const })
+      return [
+        meta({ property: 'og:url', content: `${origin}/` }),
+        meta({ property: 'og:image', content: `${origin}/og-image.png` }),
+        meta({ property: 'og:image:width', content: '1200' }),
+        meta({ property: 'og:image:height', content: '630' }),
+        meta({ name: 'twitter:card', content: 'summary_large_image' }),
+      ]
+    },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots(origin) })
       if (origin) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap(origin) })

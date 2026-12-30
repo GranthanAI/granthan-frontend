@@ -14,6 +14,8 @@
   --ink-2: #54545f;
   --ink-3: #696975;
   --accent: #4f46e5;
+  --brand: #4f46e5; /* the logo mark */
+  --brand-dot: #f59e2e;
   --accent-ink: #ffffff;
   --accent-soft: #ecebfd;
   --thread: #cfcfd8;
@@ -36,6 +38,7 @@
   --ink-2: #b0b0bc;
   --ink-3: #91919e;
   --accent: #9a95ff;
+  --brand: #ffffff;
   --accent-ink: #11111a;
   --accent-soft: #28264d;
   --thread: #3b3b47;
@@ -432,3 +435,12 @@ body {
 .hljs-deletion {
   color: var(--danger);
 }
+
+/* the product previews: the lit branch flows, and each turn rises in (the reduced-motion rule stops both) */
+.live-flow { stroke-dasharray: 6 4; animation: live-flow 0.9s linear infinite; }
+@keyframes live-flow { to { stroke-dashoffset: -20; } }
+.live-turn > * { animation: live-rise 0.5s ease both; }
+.live-turn > :nth-child(2) { animation-delay: 0.12s; }
+.live-turn > :nth-child(3) { animation-delay: 0.24s; }
+.live-turn > :nth-child(4) { animation-delay: 0.36s; }
+@keyframes live-rise { from { opacity: 0; transform: translateY(8px); } }

@@ -31,7 +31,7 @@ describe('the comparison table: every row of the plan sheet, in order', () => {
   it('has the rows in the sheet order', () => {
     expect(buildRows(withPayg.plans).map((r) => r.label)).toEqual([
       'Best for', 'Price per month', 'Yearly option', 'Models included', 'Messages every day', 'Advanced answers every day', 'Ultra models',
-      'Branches per tree', 'Messages per conversation', 'Memory facts', 'How much each answer can read', 'Documents per tree',
+      'Branches per tree', 'Messages per conversation', 'Memory facts', 'Documents per tree',
       'File size per upload', 'YouTube videos per month', 'Total storage', 'Custom modes', 'Instruction length per mode',
       'Built-in modes (Auto, Tutor, Code, Web search, Smart)', 'Preferences (including Hinglish)', 'Notes', 'Mermaid diagrams',
       'Exports (PDF, Markdown, ZIP)', 'Manim videos', 'Deep research', 'Support',
@@ -61,11 +61,10 @@ describe('the comparison table: every row of the plan sheet, in order', () => {
     })
   })
 
-  it('-1 reads Unlimited and reading -1 reads "Model\'s full window"', () => {
+  it('-1 reads Unlimited', () => {
     const r = sheet(withPayg.plans)
     expect(r.branches!.cells).toMatchObject({ payg: 'Unlimited', free: '20' })
     expect(r.memoryFacts!.cells).toMatchObject({ max: 'Unlimited', payg: 'Unlimited' })
-    expect(r.reading!.cells).toEqual({ free: '8k tokens', pro: '32k tokens', max: '128k tokens', payg: "Model's full window" })
     expect(PRO_LIMITS.context_tokens).toBe(32000)
     expect(MAX_LIMITS.custom_modes).toBe(-1)
     expect(r.customModes!.cells).toMatchObject({ max: 'Unlimited', payg: 'Unlimited' })
@@ -113,7 +112,7 @@ describe('the pricing page table', () => {
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Feature', 'Free', 'Pro', 'Max', 'Pay as you Go'])
     expect(within(table).getByRole('row', { name: /Total storage/ })).toHaveTextContent('Unlimited (₹10/GB/month above 10 GB)')
     expect(within(table).getByRole('row', { name: /Deep research/ })).toHaveTextContent('Not yet')
-    expect(within(table).getAllByRole('row').length).toBe(26) // header + 25 rows
+    expect(within(table).getAllByRole('row').length).toBe(25) // header + 24 rows
   })
 
   it('without payg the column is absent', async () => {

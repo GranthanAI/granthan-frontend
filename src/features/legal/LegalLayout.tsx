@@ -1,3 +1,4 @@
+import { CursorField } from '@/components/site/CursorField'
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { SiteFooter, SiteHeader, WRAP } from '@/components/site/SiteChrome'
@@ -26,7 +27,8 @@ export function LegalLinks({ className = '' }: { className?: string }) {
 export function LegalLayout({ title, updated, children }: { title: string; updated?: string; children: ReactNode }) {
   const { pathname } = useLocation()
   return (
-    <div className="min-h-dvh bg-canvas text-[1.0625rem] text-ink print:bg-white print:text-black">
+    <div className="relative isolate min-h-dvh bg-canvas text-[1.0625rem] text-ink print:bg-white print:text-black">
+      <CursorField />
       <SiteHeader />
       <div className={cn(WRAP, 'grid gap-6 pb-24 pt-[clamp(40px,6vw,88px)] min-[861px]:grid-cols-[3fr_8fr] min-[861px]:gap-12 print:block print:py-0')}>
         <nav aria-label="Legal pages" className="flex gap-5 overflow-x-auto p-1 min-[861px]:sticky min-[861px]:top-24 min-[861px]:flex-col min-[861px]:gap-0 min-[861px]:self-start print:hidden">

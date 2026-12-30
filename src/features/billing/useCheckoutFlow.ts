@@ -154,6 +154,8 @@ export function useCheckoutFlow(opts: {
         prefill: { email: o.prefill?.email ?? email.current },
         notes: o.notes,
         theme: o.theme ?? { color: '#4f46e5' },
+        // Razorpay's window is on https and cannot load an image from a plain http (local) origin.
+        ...(location.protocol === 'https:' ? { image: `${location.origin}/icon-512.png` } : {}),
         handler: (r: PaymentProof) => void verify(r),
         modal: { ondismiss: () => !verifying.current && alive.current && setPhase('dismissed') },
       })

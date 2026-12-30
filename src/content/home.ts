@@ -44,7 +44,37 @@ export const MORE_FEATURES = [
   { title: 'Diagrams where they help', text: 'Ask for a diagram and the answer can draw one. Open it again from the artifacts of that chat.' },
   { title: 'Notes beside the chat', text: 'Keep your own notes next to a conversation while you read the answers.' },
   { title: 'Edit and try again', text: 'Change a question you already sent. It opens a new branch, so the first answer stays.' },
-  { title: 'Speak and listen', text: 'Dictate a message or have an answer read aloud, where your browser supports it.' },
+  { title: 'Listen to answers', text: 'Have an English answer read aloud, where your browser supports it.' },
   { title: 'Share and export', text: 'Send a read-only link to one chat or a whole tree, or export it as PDF, Markdown or ZIP.' },
   { title: 'Temporary chats', text: 'For things you do not want kept: not listed, not remembered and deleted later.' },
+]
+
+/**
+ * The sample in the hero and on the sign-in pages: one question answered by three modes a user wrote.
+ * The point of custom modes is that the same question comes back the way its owner asked for it.
+ */
+export const LIVE_QUESTION = 'Why is the sky blue?'
+export const LIVE_MODES = [
+  {
+    name: 'Explain like I\u2019m 12',
+    instructions: 'Use everyday words and one picture from daily life.',
+    answer: ['Sunlight is a mix of many colours. The air is full of tiny bits that bounce blue light around far more than red.', 'So blue reaches your eyes from every part of the sky, like glitter thrown in all directions.'],
+  },
+  {
+    name: 'Exam revision',
+    instructions: 'Short points I can memorise. Name the key term.',
+    answer: ['Key term: Rayleigh scattering.', 'Air molecules are much smaller than the wavelength of light. Scattering grows as 1 / wavelength\u2074, so blue scatters much more than red.'],
+  },
+  {
+    name: 'Patient mentor',
+    instructions: 'One step at a time, then ask me a question.',
+    answer: ['First step: white sunlight holds every colour, and the air scatters the short, blue ones the most.', 'Your turn: at sunset the light travels through much more air. What do you think happens to the blue?'],
+  },
+]
+
+/** The sample in the hero and on the sign-in pages: a main question and two branches of it. */
+export const LIVE_THREAD = [
+  { node: 'How vaccines work', question: 'How does a vaccine protect me?', answer: ['It shows your immune system a harmless piece or copy of a germ.', 'Your body makes antibodies and keeps memory cells, so it can respond quickly next time.'], note: 'Main conversation' },
+  { node: 'Why boosters?', question: 'Then why do some vaccines need a booster?', answer: ['Protection from some vaccines fades as antibody levels fall.', 'A booster reminds the memory cells and raises the levels again.'], note: 'Branched from: How vaccines work' },
+  { node: 'mRNA vs older', question: 'How is an mRNA vaccine different?', answer: ['Older vaccines deliver the germ, or part of it.', 'An mRNA vaccine delivers instructions, and your own cells make that part for a short time.'], note: 'Branched from: How vaccines work' },
 ]

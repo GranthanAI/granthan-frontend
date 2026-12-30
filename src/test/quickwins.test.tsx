@@ -3,9 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query'
-import { useRef } from 'react'
 import { MessageList } from '@/components/chat/MessageList'
-import { Composer } from '@/components/chat/Composer'
 import { MessageItem } from '@/components/chat/MessageItem'
 import { ThumbsBar } from '@/features/messages/ThumbsBar'
 import { MessageEditor, VersionsChip } from '@/features/messages/EditUserMessage'
@@ -18,11 +16,9 @@ import { thinkAvailability, useThinkStore } from '@/features/think/think'
 import { ThinkToggle } from '@/features/think/ThinkToggle'
 import { hasSuggestions, refreshSuggestions, sendMessage, SUGGESTION_REREADS_MS, TIMING, cancelRun } from '@/features/messages/chat-controller'
 import { buildDisplay, type DisplayMessage } from '@/features/messages/display'
-import { insertAtCursor, dictationSupported } from '@/features/voice/useDictation'
-import { MicButton, SpeakButton } from '@/features/voice/VoiceControls'
-import { markdownToSpeech, pickVoice, splitSentences, useSpeech } from '@/features/voice/readAloud'
+import { SpeakButton } from '@/features/voice/VoiceControls'
 import { useVoiceStore } from '@/features/voice/voice.store'
-import { speechLang } from '@/features/voice/languages'
+import { isEnglish, markdownToSpeech, pickVoice, splitSentences, useSpeech } from '@/features/voice/readAloud'
 import { conversationService } from '@/services/conversation.service'
 import { resolveNotice } from '@/features/billing/noticeCopy'
 import { useAuthStore } from '@/stores/auth.store'
@@ -485,81 +481,7 @@ describe('suggested follow-ups', () => {
 
 // ============================================================================================== F6 voice
 
-class FakeRecognition {
-  static last: FakeRecognition | null = null
-  lang = ''
-  interimResults = false
-  continuous = false
-  onresult: ((e: unknown) => void) | null = null
-  onerror: ((e: { error: string }) => void) | null = null
-  onend: (() => void) | null = null
-  started = 0
-  stopped = 0
-  constructor() { FakeRecognition.last = this }
-  start() { this.started++ }
-  stop() { this.stopped++ }
-}
-const phrase = (text: string, isFinal: boolean) => ({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal })] })
-
-describe('dictation and read aloud', () => {
-  it('inserts text at the cursor with a leading space only when needed', () => {
-    expect(insertAtCursor('hello', 5, 'world')).toEqual({ value: 'hello world', cursor: 11 })
-    expect(insertAtCursor('hello ', 6, 'world')).toEqual({ value: 'hello world', cursor: 11 })
-    expect(insertAtCursor('ac', 1, 'b')).toEqual({ value: 'a bc', cursor: 3 })
-    expect(insertAtCursor('', 0, ' hi ')).toEqual({ value: 'hi', cursor: 2 })
-    expect(insertAtCursor('x', 99, '')).toEqual({ value: 'x', cursor: 1 })
-  })
-
-  it('maps the answer language to a recognition tag', () => {
-    expect(['en', 'hi', 'hinglish', 'auto', 'ta', 'ur'].map(speechLang)).toEqual(['en-IN', 'hi-IN', 'en-IN', 'en-IN', 'ta-IN', 'ur-IN'])
-  })
-
-  it('the mic is hidden without SpeechRecognition, and with it: Hindi, interim text, final text at the cursor, stop on send', async () => {
-    mock(() => undefined)
-    useVoiceStore.setState({ dictationLang: null, micNoticeSeen: false })
-    function Harness({ stopSignal }: { stopSignal: number }) {
-      const ref = useRef<HTMLTextAreaElement>(null)
-      return <><textarea ref={ref} aria-label="box" defaultValue="namaste" /><MicButton draftKey="d" textareaRef={ref} busy={false} stopSignal={stopSignal} /></>
-    }
-    expect(dictationSupported()).toBe(false)
-    const none = render(wrap(<Harness stopSignal={0} />))
-    expect(screen.queryByRole('button', { name: 'Dictate' })).toBeNull()
-    none.unmount()
-
-    vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
-    useVoiceStore.setState({ dictationLang: 'hi-IN' })
-    useDraftStore.setState({ drafts: { d: 'namaste' } })
-    const view = render(wrap(<Harness stopSignal={0} />))
-    const mic = screen.getByRole('button', { name: 'Dictate' })
-    ;(screen.getByLabelText('box') as HTMLTextAreaElement).setSelectionRange(7, 7)
-    expect(mic).toHaveAttribute('title', "Your voice is processed by your browser's speech service.")
-    await userEvent.setup().click(mic)
-    const rec = FakeRecognition.last!
-    expect(rec).toMatchObject({ lang: 'hi-IN', interimResults: true, continuous: true, started: 1 })
-    expect(screen.getByRole('button', { name: 'Stop dictation' })).toHaveAttribute('aria-pressed', 'true')
-    act(() => rec.onresult?.(phrase('dost', false)))
-    expect(screen.getByTestId('interim')).toHaveTextContent('dost')
-    act(() => rec.onresult?.(phrase('doston', true)))
-    expect(useDraftStore.getState().drafts.d).toBe('namaste doston')
-    act(() => rec.onend?.())                                                       // the engine ended on its own: restarts while on
-    expect(rec.started).toBe(2)
-    view.rerender(wrap(<Harness stopSignal={1} />))                                // a send stops it
-    expect(rec.stopped).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: 'Dictate' })).toBeInTheDocument()
-  })
-
-  it('errors: blocked microphone and offline have their own words; no-speech stops quietly', async () => {
-    mock(() => undefined)
-    vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
-    const Harness = () => { const ref = useRef<HTMLTextAreaElement>(null); return <><textarea ref={ref} /><MicButton draftKey="e" textareaRef={ref} busy={false} stopSignal={0} /></> }
-    render(wrap(<Harness />))
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Dictate' }))
-    act(() => FakeRecognition.last!.onerror?.({ error: 'not-allowed' }))
-    expect(screen.getByRole('alert')).toHaveTextContent("Microphone permission is blocked. Allow it in the browser's site settings.")
-    act(() => FakeRecognition.last!.onerror?.({ error: 'network' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Dictation needs an internet connection.')
-  })
-
+describe('read aloud', () => {
   it('turns Markdown into speakable text', () => {
     const md = '# Title\n\nSome **bold** and [a link](https://x.y) with `code`.\n\n```python\nprint(1)\n```\n\n```mermaid\ngraph TD\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nEnergy is $E = mc^2$.\n\n- one\n- two'
     const out = markdownToSpeech(md)
@@ -618,13 +540,16 @@ describe('dictation and read aloud', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Stop reading' }))
     expect(useSpeech.getState().speaking).toBeNull()
   })
+})
 
-  it('the composer shows the mic only when the browser supports dictation', async () => {
-    mock(() => undefined)
-    render(wrap(<Composer conversationId={null} draftKey="n" busy={false} onSend={async () => true} />))
-    expect(screen.queryByRole('button', { name: 'Dictate' })).toBeNull()
-    vi.stubGlobal('webkitSpeechRecognition', FakeRecognition)
-    render(wrap(<Composer conversationId={null} draftKey="n2" busy={false} onSend={async () => true} />))
-    expect((await screen.findAllByRole('button', { name: 'Dictate' })).length).toBe(1)
+describe('read-aloud is for English answers only', () => {
+  it('accepts English, also with code, math and a Greek letter', () => {
+    expect(isEnglish('The sky is blue because air scatters short wavelengths of light (\u03bb) the most.')).toBe(true)
+    expect(isEnglish('Run this:\n```py\nprint("\u0928\u092e\u0938\u094d\u0924\u0947")\n```\nIt prints a greeting.')).toBe(true)
+  })
+  it('refuses Hindi, Hinglish and other languages', () => {
+    expect(isEnglish('\u0906\u0915\u093e\u0936 \u0928\u0940\u0932\u093e \u0939\u0948')).toBe(false)
+    expect(isEnglish('Sky blue dikhta hai kyunki hawa blue light ko zyada scatter karti hai aur woh har taraf se aati hai')).toBe(false)
+    expect(isEnglish('El cielo parece azul porque las moleculas del aire dispersan mucho mas la luz de onda corta que la luz roja del sol cada dia')).toBe(false)
   })
 })

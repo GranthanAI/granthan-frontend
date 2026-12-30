@@ -16,7 +16,6 @@ import { usePreferences } from '@/features/preferences/usePreferences'
 import { ToolPicker } from './ToolPicker'
 import { ModelPicker } from './ModelPicker'
 import { ThinkToggle } from '@/features/think/ThinkToggle'
-import { MicButton } from '@/features/voice/VoiceControls'
 import { UsageMeter } from './UsageMeter'
 import { ComposerNotices } from '@/components/billing/BillingNotice'
 import { useDraftStore } from '@/stores/draft.store'
@@ -64,8 +63,6 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
   const fileInput = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  // bumps on every send: dictation stops with it
-  const [sentCount, setSentCount] = useState(0)
 
   const pasteAsFile = useUiStore((s) => s.pasteAsFile)
   // counts conversions, so each one is announced once
@@ -124,7 +121,6 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
       usePastedStore.getState().remember(pasted, { text, quote })
       ok = await onSend(formatQuoted(quote, text || PASTED_TEXT_PROMPT), fileIds, tools.explicitTools, tools.explicitMode)
       if (ok) {
-        setSentCount((n) => n + 1)
         clearDraft(draftKey)
         clearQuote(draftKey)
         att.clear(attached)
@@ -140,7 +136,7 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
     }
   }
 
-  /** Only a paste turns into a file; typing, dictation and drafts set from code never do. */
+  /** Only a paste turns into a file; typing and drafts set from code never do. */
   const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const data = e.clipboardData
     if (!pasteAsFile || !data || data.files.length > 0 || Array.from(data.types).includes('Files')) return
@@ -326,7 +322,6 @@ export function Composer({ conversationId, draftKey, busy, placeholder, autoFocu
             <ModelPicker selectionKey={draftKey} disabled={busy} />
             <ThinkToggle selectionKey={draftKey} disabled={busy} />
             <DiagramToggle />
-            <MicButton draftKey={draftKey} textareaRef={ref} busy={busy} stopSignal={sentCount} />
             {formatQuoted(quote, draft).length > MAX_MESSAGE_CHARS * 0.8 && (
               <span className={cn('text-xs', tooLong ? 'text-danger' : 'text-ink-3')} role={tooLong ? 'alert' : undefined}>
                 {formatQuoted(quote, draft).length}/{MAX_MESSAGE_CHARS}

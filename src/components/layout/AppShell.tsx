@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation, useParams } from 'react-router-dom'
+import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { useStopSpeechOnRoute } from '@/features/voice/VoiceControls'
 import { Download, GitBranch, Menu as MenuIcon, Network, PanelLeftOpen, PanelRight, Share2 } from 'lucide-react'
-import { Button } from '@/components/ui/primitives'
+import { Button, Logo } from '@/components/ui/primitives'
 import { Toaster } from '@/components/ui/overlays'
 import { ConversationDialogs, useDialogs } from '@/features/conversations/dialogs'
 import { useConversation } from '@/features/conversations/hooks'
@@ -86,6 +86,11 @@ export function AppShell() {
               <Button variant="ghost" size="icon" className="hidden md:inline-flex" onClick={toggleSidebar} aria-label="Expand sidebar">
                 <PanelLeftOpen className="size-4" />
               </Button>
+            )}
+            {sidebarCollapsed && (
+              <Link to="/" aria-label="GranthanAI home" className="hidden rounded-lg p-1 md:inline-flex">
+                <Logo withName={false} />
+              </Link>
             )}
             <h1 className="min-w-0 flex-1 truncate px-2 text-[0.9375rem] font-semibold">{title}</h1>
             {conversation && (

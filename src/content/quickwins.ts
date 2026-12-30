@@ -82,15 +82,8 @@ export const SUGGEST_COPY = {
 }
 
 export const VOICE_COPY = {
-  mic: 'Dictate',
-  stop: 'Stop dictation',
-  listening: 'Listening…',
   speak: 'Read aloud',
   stopSpeak: 'Stop reading',
-  firstUse: "Your voice is processed by your browser's speech service.",
-  denied: "Microphone permission is blocked. Allow it in the browser's site settings.",
-  network: 'Dictation needs an internet connection.',
-  language: 'Dictation language',
   speed: 'Read-aloud speed',
   voice: 'Read-aloud voice',
   voiceDefault: 'Default voice',

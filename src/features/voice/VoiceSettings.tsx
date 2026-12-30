@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SelectField, SettingsSection } from '@/components/settings/controls'
 import { VOICE_COPY } from '@/content/quickwins'
-import { speechSupported } from './readAloud'
-import { useSpeechLang } from './VoiceControls'
+import { READ_LANG, speechSupported } from './readAloud'
 import { READ_SPEEDS, useVoiceStore } from './voice.store'
 
 /** Settings > AI preferences: read-aloud speed and voice. Both are stored in this browser only. */
@@ -11,7 +10,6 @@ export function VoiceSettings() {
   const setSpeed = useVoiceStore((s) => s.setSpeed)
   const voiceURI = useVoiceStore((s) => s.voiceURI)
   const setVoiceURI = useVoiceStore((s) => s.setVoiceURI)
-  const lang = useSpeechLang().toLowerCase()
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
 
   useEffect(() => {
@@ -23,10 +21,10 @@ export function VoiceSettings() {
   }, [])
 
   if (!speechSupported()) return null
-  const base = lang.split('-')[0]!
+  const base = READ_LANG.split('-')[0]!
   const forLang = voices.filter((v) => v.lang.toLowerCase().startsWith(base))
   return (
-    <SettingsSection title="Read aloud" description="Uses your browser's speech engine. These choices are stored on this device only.">
+    <SettingsSection title="Read aloud" description="Reads English answers with your browser's speech engine. These choices are stored on this device only.">
       <SelectField
         label={VOICE_COPY.speed}
         value={String(speed)}

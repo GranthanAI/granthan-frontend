@@ -4,6 +4,38 @@ import { useVoiceStore } from './voice.store'
 
 const MAX_UTTERANCE = 200
 
+/** Read-aloud is offered for English answers only, in Indian English. */
+export const READ_LANG = 'en-IN'
+
+// Hindi written in Latin letters (Hinglish). Words that are also English ones ("to", "main", "the") are left out.
+const HINGLISH = new Set(
+  ('hai hain nahi nahin kya kyu kyun kyunki kaise aur ka ki ke ko se mein toh bhi agar lekin matlab isliye yeh ye woh wo ' +
+    'aap tum hum mera tera apna kuch sab bahut thoda accha theek raha rahi rahe sakta sakte sakti hota hoti hote karta ' +
+    'karte karna karo kiya gaya jata jaata wala wali liye phir abhi samajh').split(' '),
+)
+const ENGLISH = new Set('the a an is are was were be of to and in it you your that this for with on as can or if not by from will we they has have'.split(' '))
+
+/**
+ * Whether an answer is written in English, so it can be read aloud. Code, tables and math are not judged. A stray
+ * Greek letter or a quoted word does not count against it; Hindi (in either script) and other languages do.
+ */
+export function isEnglish(markdown: string): boolean {
+  const prose = markdown
+    .replace(/```[\s\S]*?(```|$)/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g, ' ')
+    .replace(/^\|.*\|[ \t]*$/gm, ' ')
+    .replace(/\]\([^)]*\)|https?:\/\/\S+/g, ' ')
+  const letters = prose.match(/\p{L}/gu) ?? []
+  const foreign = letters.filter((c) => !/\p{Script=Latin}/u.test(c)).length
+  if (foreign > letters.length * 0.03) return false
+  const words = prose.toLowerCase().match(/\p{L}+/gu) ?? []
+  const hinglish = words.filter((w) => HINGLISH.has(w)).length
+  if (hinglish >= 2 && hinglish > words.length * 0.08) return false
+  // a longer text with almost none of English's small words is another language written in Latin letters
+  return words.length < 20 || words.filter((w) => ENGLISH.has(w)).length >= words.length * 0.07
+}
+
 /** Markdown -> text a speech engine can read: code, diagrams and tables are announced, not read; links keep their text. */
 export function markdownToSpeech(md: string): string {
   let t = md.replace(/\r\n/g, '\n')
@@ -123,7 +155,9 @@ export const useSpeech = create<SpeechState>()((set, get) => ({
     const voices = await loadVoices()
     if (mine !== session) return
     const { speed, voiceURI } = useVoiceStore.getState()
-    const voice = pickVoice(voices, lang, voiceURI)
+    // a voice saved for another language is not used for this one
+    const saved = voices.find((v) => v.voiceURI === voiceURI && v.lang.toLowerCase().startsWith(lang.split('-')[0]!.toLowerCase()))
+    const voice = pickVoice(voices, lang, saved?.voiceURI)
     const synth = globalThis.speechSynthesis
     sentences.forEach((s, i) => {
       const u = new SpeechSynthesisUtterance(s)

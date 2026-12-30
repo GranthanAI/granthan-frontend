@@ -1,4 +1,8 @@
+import { CursorField } from '@/components/site/CursorField'
 import { useEffect, useState, type ReactNode } from 'react'
+import { GitBranch, Shapes, Wand2 } from 'lucide-react'
+import { LiveModes } from '@/components/site/LiveModes'
+import { LiveThread } from '@/components/site/LiveThread'
 import { Link, useLocation } from 'react-router-dom'
 import { SiteFooter, SiteHeader, WRAP } from '@/components/site/SiteChrome'
 import { StillFan, ThreadFan } from '@/components/site/ThreadFan'
@@ -20,6 +24,12 @@ const section = 'py-[clamp(72px,9vw,136px)]'
 const split = 'mb-[clamp(32px,4vw,56px)] grid items-end gap-x-[clamp(24px,5vw,80px)] gap-y-6 md:grid-cols-[7fr_5fr]'
 const sample = 'mt-3.5 text-[0.8125rem] text-ink-3'
 
+const HERO_POINTS = [
+  { icon: GitBranch, text: 'Branch from any answer' },
+  { icon: Wand2, text: 'Create your own answering modes' },
+  { icon: Shapes, text: 'Diagrams and animations' },
+]
+
 /** "/" for signed-out visitors. Loaded on its own; the only API calls are the public plan and model lists. */
 export function HomePage() {
   usePageMeta(TITLE, DESCRIPTION)
@@ -29,24 +39,35 @@ export function HomePage() {
   }, [hash])
 
   return (
-    <div className="min-h-dvh overflow-x-clip bg-canvas text-[1.0625rem] text-ink">
+    <div className="relative isolate min-h-dvh overflow-x-clip bg-canvas text-[1.0625rem] text-ink">
+      <CursorField />
       <SiteHeader />
       <main>
         <section className="relative pt-[clamp(48px,8vw,104px)]">
-          <div className={cn(WRAP, 'relative z-10 grid justify-items-center gap-6 text-center')}>
-            <h1 className="max-w-[12ch] text-[clamp(2.75rem,6.6vw,5.5rem)] font-medium leading-none tracking-[-0.04em] text-balance">Every question can branch</h1>
-            <p className={cn(lead, 'max-w-[35em]')}>GranthanAI is an AI chat that grows like a tree. Follow a side question, compare two ideas, and come back to exactly where you were.</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link to="/signup" className={buttonClass('primary', 'lg')}>Start free</Link>
-              <a href="#how" className={buttonClass('secondary', 'lg')}>See how it works</a>
+          <div className={cn(WRAP, 'relative z-10 grid items-center gap-x-[clamp(32px,5vw,80px)] gap-y-14 lg:grid-cols-[11fr_9fr]')}>
+            <div className="grid justify-items-center gap-6 text-center lg:justify-items-start lg:text-left">
+              <h1 className="max-w-[12ch] text-[clamp(2.75rem,6.6vw,5.5rem)] font-medium leading-none tracking-[-0.04em] text-balance">Every question can branch</h1>
+              <p className={cn(lead, 'max-w-[35em]')}>GranthanAI is an AI chat that grows like a tree. Follow a side question, compare two ideas, and come back to exactly where you were.</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Link to="/signup" className={buttonClass('primary', 'lg')}>Start free</Link>
+                <a href="#how" className={buttonClass('secondary', 'lg')}>See how it works</a>
+              </div>
+              <ul className="mt-4 grid w-full gap-3 border-t border-line pt-6 text-left text-[0.9375rem] text-ink-2 sm:grid-cols-3">
+                {HERO_POINTS.map(({ icon: Icon, text }) => (
+                  <li key={text} className="flex items-start gap-2.5">
+                    <Icon className="mt-0.5 size-[18px] shrink-0 text-accent" aria-hidden /> {text}
+                  </li>
+                ))}
+              </ul>
             </div>
+            <LiveThread className="mx-auto w-full max-w-[520px]" />
           </div>
           <ThreadFan labels={HERO_LABELS} initial="00" label="A conversation splitting into branches" />
         </section>
         <BranchDemo />
         <SentenceBranch />
-        <Sources />
         <Modes />
+        <Sources />
         <Models />
         <Memory />
         <More />
@@ -167,7 +188,7 @@ function Sources() {
 
 /** Built-in modes and custom modes. The limits are billing's (public); without them the words carry no numbers. */
 function Modes() {
-  const [on, setOn] = useState('tutor')
+  const [on, setOn] = useState('custom')
   const raw = usePlans().data?.plans
   const plans = Array.isArray(raw) ? subscribablePlans(raw) : []
   const mode = MODES.find((m) => m.id === on)
@@ -184,16 +205,19 @@ function Modes() {
     </li>
   )
   return (
-    <section id="modes" className={cn(section, 'scroll-mt-16 pt-0')}>
+    <section id="modes" className={cn(section, 'scroll-mt-16')}>
       <div className={WRAP}>
-        <div className={split}>
-          <h2 className={h2}>Choose how it answers</h2>
-          <p className={lead}>Pick a mode for a chat, or stay on Auto. When you want your own way of answering, save it once as a custom mode.</p>
+        <div className="mb-[clamp(40px,5vw,64px)] grid items-center gap-x-[clamp(24px,5vw,80px)] gap-y-12 lg:grid-cols-2">
+          <div className="grid gap-6">
+            <h2 className={h2}>Your own mode. Answers the way you like.</h2>
+            <p className={lead}>Write once how you want to be answered: the tone, the depth, the format. Save it as a custom mode and use it in any chat, or make it your default. Built-in modes are there too.</p>
+          </div>
+          <LiveModes className="mx-auto w-full max-w-[520px]" />
         </div>
         <div className="grid overflow-hidden rounded-[28px] bg-surface md:grid-cols-[4fr_8fr]">
           <ul className="space-y-1 p-4 md:p-6" aria-label="Sample mode menu">
-            {MODES.map((m) => item(m.id, m.name))}
             {item('custom', CUSTOM_SAMPLE.name)}
+            {MODES.map((m) => item(m.id, m.name))}
           </ul>
           <div className="m-2 rounded-[20px] bg-raised p-[clamp(20px,3vw,36px)] md:m-3 md:ml-0" aria-live="polite">
             {mode ? (

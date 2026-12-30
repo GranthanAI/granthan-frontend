@@ -1,3 +1,4 @@
+import { CursorField } from '@/components/site/CursorField'
 import { Link } from 'react-router-dom'
 import { HomeLink } from '@/components/site/SiteChrome'
 import { StillFan } from '@/components/site/ThreadFan'
@@ -6,7 +7,8 @@ import { buttonClass } from '@/components/ui/primitives'
 /** The 404 page. A normal user who types /admin gets this, exactly as for any unknown address. */
 export function NotFoundPage() {
   return (
-    <div className="grid min-h-dvh bg-canvas text-ink min-[861px]:grid-cols-2" data-testid="not-found">
+    <div className="relative isolate grid min-h-dvh bg-canvas text-ink min-[861px]:grid-cols-2" data-testid="not-found">
+      <CursorField />
       <div className="flex flex-col items-center justify-center px-5 py-10">
         <div className="w-full max-w-[400px]">
           <HomeLink />

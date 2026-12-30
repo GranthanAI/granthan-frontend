@@ -58,7 +58,8 @@ export function GoogleSignIn({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <div className="mb-5" data-testid="google-signin">
       {error && <Alert tone="error">{error}</Alert>}
-      <div ref={slot} className="flex justify-center" />
+      {/* Google draws this in an iframe; a dark color-scheme around it would paint a white box behind the button */}
+      <div ref={slot} className="flex justify-center [color-scheme:light]" />
       <div className="mt-5 flex items-center gap-3 text-xs text-ink-3" aria-hidden>
         <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
       </div>

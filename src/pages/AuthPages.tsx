@@ -1,3 +1,4 @@
+import { CursorField } from '@/components/site/CursorField'
 import { useEffect, useState } from 'react'
 import { useRestoreSession } from '@/app/router'
 import type { ReactNode } from 'react'
@@ -24,6 +25,7 @@ import { GoogleSignIn } from '@/features/auth/GoogleSignIn'
 import { LegalLinks } from '@/features/legal/LegalLayout'
 import { HomeLink } from '@/components/site/SiteChrome'
 import { StillFan } from '@/components/site/ThreadFan'
+import { LiveThread } from '@/components/site/LiveThread'
 import { usePageMeta } from '@/lib/page-meta'
 import { cn } from '@/lib/utils'
 
@@ -32,7 +34,8 @@ export { FullScreenLoader }
 function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: string; children: ReactNode; footer?: ReactNode }) {
   usePageMeta(`${title} - GranthanAI`)
   return (
-    <div className="grid min-h-dvh bg-canvas text-ink min-[861px]:grid-cols-2">
+    <div className="relative isolate grid min-h-dvh bg-canvas text-ink min-[861px]:grid-cols-2">
+      <CursorField />
       <main className="flex flex-col items-center justify-center px-5 py-10">
         <div className="w-full max-w-[400px]">
           <HomeLink />
@@ -43,8 +46,13 @@ function AuthLayout({ title, subtitle, children, footer }: { title: string; subt
           <LegalLinks className="mt-10 !justify-start" />
         </div>
       </main>
-      <div className="relative bg-surface max-[860px]:hidden">
-        <StillFan lit="01101" />
+      <div className="relative flex flex-col items-center justify-center overflow-hidden bg-surface px-[clamp(24px,4vw,64px)] py-12 max-[860px]:hidden">
+        <StillFan lit="01101" className="opacity-50" />
+        <div className="relative w-full max-w-[480px]">
+          <p className="text-[clamp(1.5rem,2.4vw,2.125rem)] font-medium leading-tight tracking-[-0.03em] text-balance">Follow every side question. Keep your place.</p>
+          <p className="mt-2.5 text-ink-2">Branch a conversation, explore, and come back to where you were. Answer in your own modes.</p>
+          <LiveThread className="mt-8" />
+        </div>
       </div>
     </div>
   )

@@ -92,7 +92,7 @@ export function SettingsLayout() {
         </button>
       </div>
       <div className="min-w-0 flex-1 overflow-y-auto">
-        <div className="settings-body mx-auto max-w-2xl space-y-12 px-5 py-10 md:mx-0 md:px-12">
+        <div className="settings-body mx-auto max-w-3xl space-y-12 px-5 py-10 md:px-12">
           <Outlet />
           <LegalLinks className="!justify-start pt-4" />
           <button onClick={() => void logout()} className={cn(link, 'text-ink-2 md:hidden')}>

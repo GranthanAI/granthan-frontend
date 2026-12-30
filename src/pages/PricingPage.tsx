@@ -1,3 +1,4 @@
+import { CursorField } from '@/components/site/CursorField'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, Minus } from 'lucide-react'
@@ -62,7 +63,8 @@ export function PricingPage() {
 
   const h2 = 'text-[clamp(2rem,4.2vw,3.5rem)] font-medium leading-[1.05] tracking-[-0.032em] text-balance'
   return (
-    <div className="min-h-dvh overflow-x-clip bg-canvas text-[1.0625rem] text-ink">
+    <div className="relative isolate min-h-dvh overflow-x-clip bg-canvas text-[1.0625rem] text-ink">
+      <CursorField />
       <SiteHeader from="/pricing" restoring={status === 'loading'} />
 
       <main className="pb-24">

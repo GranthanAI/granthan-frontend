@@ -32,6 +32,7 @@ export function SiteHeader({ from, restoring }: { from?: string; restoring?: boo
         <HomeLink className="max-sm:mr-auto" />
         <nav aria-label="Main" className="mr-auto flex gap-1.5 max-sm:hidden">
           <Link to={{ pathname: '/', hash: '#how' }} state={{ home: true }} className={navLink}>How it works</Link>
+          <Link to={{ pathname: '/', hash: '#modes' }} state={{ home: true }} className={navLink}>Custom modes</Link>
           <Link to={{ pathname: '/', hash: '#teams' }} state={{ home: true }} className={cn(navLink, 'max-md:hidden')}>Colleges and teams</Link>
           <Link to="/pricing" className={navLink}>Pricing</Link>
         </nav>

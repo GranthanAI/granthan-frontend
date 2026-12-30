@@ -22,7 +22,6 @@ This policy explains what [[LEGAL_ENTITY_NAME]] ("GranthanAI", "we") collects wh
 | Razorpay | Payment details you enter at checkout, your billing email and name, and the amount | To take payments. |
 | Our email provider | Your email address and the content of the email (for example a verification code or a receipt) | To send you emails. |
 | Google (only if you use "Sign in with Google") | Google tells us your name, email and picture. | To sign you in. |
-| Your browser's speech service | Audio from the microphone while dictation is on. In Chrome this is processed by Google. | Voice dictation. We receive only the text, not the audio. |
 
 We do not sell your data. Each provider processes it under its own terms and privacy policy. [[DECIDE: whether the providers' agreements keep your content out of model training; state it here only once confirmed]]
 
