@@ -26,6 +26,9 @@
   --warn: #8a4b00;
   --warn-soft: #fcf0dd;
   --code-bg: #f5f5f7;
+  /* chart series, checked for colour blindness and contrast on --raised; keep the pair in this order */
+  --chart-1: #4f46e5;
+  --chart-2: #00a888;
   color-scheme: light;
 }
 .dark {
@@ -49,6 +52,8 @@
   --warn: #f2ba6a;
   --warn-soft: #35280f;
   --code-bg: #14141a;
+  --chart-1: #7f78f0;
+  --chart-2: #00a888;
   color-scheme: dark;
 }
 

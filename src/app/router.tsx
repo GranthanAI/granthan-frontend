@@ -26,6 +26,7 @@ const settingsPage = <K extends string>(name: K) =>
   lazy(() => import('@/pages/SettingsPage').then((m) => ({ default: (m as unknown as Record<K, React.ComponentType>)[name] })))
 const AdminLayout = lazy(() => import('@/features/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })))
 const AdminHome = lazy(() => import('@/features/admin/AdminHome').then((m) => ({ default: m.AdminHome })))
+const AdminOverview = lazy(() => import('@/features/admin/OverviewPage').then((m) => ({ default: m.OverviewPage })))
 const AdminAccounts = lazy(() => import('@/features/admin/AccountsPage').then((m) => ({ default: m.AccountsPage })))
 const money = (name: 'CostsPage' | 'ReconciliationPage' | 'SettlementsPage' | 'PricesPage') => lazy(() => import('@/features/admin/MoneyPages').then((m) => ({ default: m[name] })))
 const AdminCosts = money('CostsPage')
@@ -122,6 +123,7 @@ export const buildRoutes = () => [
         element: <Suspense fallback={<FullScreenLoader />}><AdminLayout /></Suspense>,
         children: [
           { index: true, element: <Suspense fallback={null}><AdminHome /></Suspense> },
+          { path: 'overview', element: <Suspense fallback={null}><AdminOverview /></Suspense> },
           { path: 'accounts', element: <Suspense fallback={null}><AdminAccounts /></Suspense> },
           { path: 'costs', element: <Suspense fallback={null}><AdminCosts /></Suspense> },
           { path: 'reconciliation', element: <Suspense fallback={null}><AdminReconciliation /></Suspense> },
