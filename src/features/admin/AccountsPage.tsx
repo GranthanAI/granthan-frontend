@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Skeleton, TextField } from '@/components/ui/primitives'
 import { errorMessage } from '@/lib/errors'
+import { api } from '@/lib/api-client'
 import { formatIstDate, formatPaise } from '@/lib/format'
 import { adminService } from '@/services/admin.service'
 import { ReasonDialog } from './ReasonDialog'
@@ -17,6 +18,19 @@ export interface AdminAccountRow {
   state_code: string | null
   blocked_at: string | null
 }
+export interface AdminUser {
+  id: string
+  email: string
+  full_name: string | null
+  status: string
+  role: string
+  is_email_verified: boolean
+  created_at: string
+  last_login: string | null
+}
+const findUsers = (q: string, signal?: AbortSignal) => api.get<{ users: AdminUser[]; has_more: boolean }>('/auth/admin/users', { query: { q }, signal })
+const findAccounts = (q: string, signal?: AbortSignal) => adminService.get<{ accounts: AdminAccountRow[] }>('/accounts', { q }, signal)
+
 export interface AdminAccountDetail {
   account: AdminAccountRow & { blocked_reason?: string | null; created_at?: string }
   overrides: Array<{ id: string; plan_code: string; reason: string; starts_at: string; expires_at: string; ended_at: string | null }>
@@ -32,45 +46,95 @@ export const microInr = (micro: number) => formatPaise(Math.round(micro / 10_000
 const OVERRIDE_DAYS = [7, 14, 30, 90]
 const GRANTABLE = ['pro', 'max']
 
+type Opened = { userId: string } | { accountId: string }
+
+/** Everyone who signed up (auth-service), plus what only billing knows: organisations, payment, invoice and subscription ids. */
 export function AccountsPage() {
   const [q, setQ] = useState('')
   const [submitted, setSubmitted] = useState('')
-  const [open, setOpen] = useState<string | null>(null)
-  const search = useQuery({
-    queryKey: ['admin', 'accounts', submitted],
-    queryFn: ({ signal }) => adminService.get<{ accounts: AdminAccountRow[] }>('/accounts', { q: submitted }, signal),
-    enabled: submitted.trim().length > 0,
-    retry: false,
-  })
+  const [open, setOpen] = useState<Opened | null>(null)
+  const users = useQuery({ queryKey: ['admin', 'users', submitted], queryFn: ({ signal }) => findUsers(submitted, signal), retry: false })
+  const billing = useQuery({ queryKey: ['admin', 'accounts', submitted], queryFn: ({ signal }) => findAccounts(submitted, signal), enabled: submitted !== '', retry: false })
+  const found = users.data?.users ?? []
+  const ids = new Set(found.map((u) => u.id))
+  const others = (submitted && billing.data ? billing.data.accounts : []).filter((a) => !ids.has(a.owner_id))
+  const done = users.isSuccess && (submitted === '' || billing.isSuccess)
+  const row = 'flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-left text-sm hover:bg-surface-2'
+  const tag = 'rounded-full px-2 py-0.5 text-xs'
   return (
     <>
       <h1 className="text-xl font-semibold">Accounts</h1>
       <form role="search" className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); setSubmitted(q.trim()); setOpen(null) }}>
-        <TextField label="Email, user id or account id" value={q} onChange={(e) => setQ(e.target.value)} className="w-96" />
-        <Button type="submit" variant="primary" disabled={!q.trim()}>Search</Button>
+        <TextField label="Email, name, user id or account id" value={q} onChange={(e) => setQ(e.target.value)} className="w-96 max-w-full" />
+        <Button type="submit" variant="primary">Search</Button>
       </form>
-      {search.isError && <Alert tone="error">{errorMessage(search.error)}</Alert>}
-      {search.isSuccess && search.data.accounts.length === 0 && <p className="text-sm text-ink-3">No account matches “{submitted}”.</p>}
-      {search.isSuccess && search.data.accounts.length > 0 && (
-        <ul className="divide-y divide-line rounded-xl border border-line bg-raised" aria-label="Accounts found">
-          {search.data.accounts.map((a) => (
-            <li key={a.id}>
-              <button onClick={() => setOpen(a.id)} className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface-2">
-                <span><span className="font-medium">{a.billing_email ?? '(no email)'}</span> <span className="text-xs text-ink-3">{a.owner_type} · {a.id}</span></span>
-                {a.blocked_at && <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs text-danger">Blocked</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {users.isError && <Alert tone="error">Users could not be searched: {errorMessage(users.error)}</Alert>}
+      {billing.isError && <Alert tone="error">Billing could not be searched: {errorMessage(billing.error)}</Alert>}
+      {users.isPending && <Skeleton className="h-40 w-full" />}
+      {open && ('userId' in open ? <UserDetail key={open.userId} id={open.userId} /> : <AccountDetail key={open.accountId} id={open.accountId} />)}
+      {done && found.length + others.length === 0 && <p className="text-sm text-ink-3">{submitted ? `No account matches “${submitted}”.` : 'No users yet.'}</p>}
+      {found.length + others.length > 0 && (
+        <section className="space-y-2">
+          {!submitted && <h2 className="text-sm font-medium text-ink-2">Newest users</h2>}
+          <ul className="divide-y divide-line rounded-xl border border-line bg-raised" aria-label="Accounts found">
+            {found.map((u) => (
+              <li key={u.id}>
+                <button onClick={() => setOpen({ userId: u.id })} className={row}>
+                  <span className="min-w-0 break-words"><span className="font-medium">{u.email}</span>{u.full_name && <span className="text-ink-2"> {u.full_name}</span>}</span>
+                  <span className="flex items-center gap-2 text-xs text-ink-3">
+                    {u.role !== 'user' && <span className={`${tag} bg-accent-soft text-ink`}>{u.role}</span>}
+                    {u.status !== 'ACTIVE' && <span className={`${tag} bg-warn-soft text-warn`}>{STATUS[u.status] ?? u.status}</span>}
+                    Joined {formatIstDate(u.created_at)}
+                  </span>
+                </button>
+              </li>
+            ))}
+            {others.map((a) => (
+              <li key={a.id}>
+                <button onClick={() => setOpen({ accountId: a.id })} className={row}>
+                  <span><span className="font-medium">{a.billing_email ?? a.legal_name ?? '(no email)'}</span> <span className="text-xs text-ink-3">{a.owner_type} · {a.id}</span></span>
+                  {a.blocked_at && <span className={`${tag} bg-danger-soft text-danger`}>Blocked</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {users.data?.has_more && <p className="text-xs text-ink-3">Only the 50 newest are shown. Search to find others.</p>}
+        </section>
       )}
-      {open && <AccountDetail id={open} />}
+    </>
+  )
+}
+
+const STATUS: Record<string, string> = { PENDING: 'Email not confirmed', SUSPENDED: 'Suspended' }
+
+/** One user: who they are, then their billing account if they have one (it is made the first time they use the product). */
+function UserDetail({ id }: { id: string }) {
+  const user = useQuery({ queryKey: ['admin', 'users', id], queryFn: ({ signal }) => findUsers(id, signal), retry: false })
+  const account = useQuery({ queryKey: ['admin', 'accounts', id], queryFn: ({ signal }) => findAccounts(id, signal), retry: false })
+  const u = user.data?.users[0]
+  const a = account.data?.accounts.find((x) => x.owner_id === id)
+  if (user.isPending || account.isPending) return <Skeleton className="h-40 w-full" />
+  return (
+    <>
+      {user.isError && <Alert tone="error">{errorMessage(user.error)}</Alert>}
+      {account.isError && <Alert tone="error">{errorMessage(account.error)}</Alert>}
+      {u && (
+        <section aria-label="User" className="rounded-2xl border border-line bg-raised p-5 text-sm">
+          <h2 className="text-lg font-semibold break-words">{u.email}</h2>
+          <p className="text-ink-2">{u.full_name ?? 'No name given'} · {u.role} · {STATUS[u.status] ?? 'Active'}</p>
+          <p className="text-ink-2">Joined {formatIstDate(u.created_at)} · {u.last_login ? `last signed in ${formatIstDate(u.last_login)}` : 'never signed in'}</p>
+          <p className="text-xs text-ink-3">User id {u.id}</p>
+          {account.isSuccess && !a && <p className="mt-3 text-ink-3">No billing account yet. It is made the first time they use or buy something.</p>}
+        </section>
+      )}
+      {a && <AccountDetail id={a.id} email={u?.email} />}
     </>
   )
 }
 
 type Action = { kind: 'block' | 'unblock' } | { kind: 'grant' } | { kind: 'end'; id: string } | { kind: 'refund'; paymentId: string; amount: number }
 
-function AccountDetail({ id }: { id: string }) {
+function AccountDetail({ id, email }: { id: string; email?: string }) {
   const canWrite = useCanWrite()
   const qc = useQueryClient()
   const key = ['admin', 'account', id]
@@ -93,7 +157,7 @@ function AccountDetail({ id }: { id: string }) {
     <section aria-label="Account detail" className="space-y-4 rounded-2xl border border-line bg-raised p-5" data-testid="account-detail">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">{d.account.billing_email ?? '(no email)'}</h2>
+          <h2 className="text-lg font-semibold">{d.account.billing_email ?? email ?? '(no email)'}</h2>
           <p className="text-xs text-ink-3">{d.account.owner_type} · {d.account.id} · state {d.account.state_code ?? '—'}{d.account.gstin ? ` · GSTIN ${d.account.gstin}` : ''}</p>
         </div>
         <div className="flex items-center gap-2">

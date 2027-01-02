@@ -26,8 +26,10 @@ const detail = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
+const USER = { id: 'user-2', email: 'soubhagya@example.com', full_name: 'Soubhagya S', status: 'ACTIVE', role: 'user', is_email_verified: true, created_at: '2026-11-01T10:00:00+05:30', last_login: null }
+
 interface Call { method: string; path: string; body: Record<string, unknown> | null; headers: Record<string, string>; query: string }
-function mock(role: string, d = detail()) {
+function mock(role: string, d = detail(), users: Array<typeof USER> | number = []) {
   const calls: Call[] = []
   vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
     const url = new URL(input)
@@ -36,7 +38,8 @@ function mock(role: string, d = detail()) {
     calls.push({ method, path, query: url.search, body: init?.body && typeof init.body === 'string' ? JSON.parse(init.body) : null, headers: (init?.headers ?? {}) as Record<string, string> })
     if (path === '/auth/me') return json(200, { id: 'staff', email: 's@example.com', is_email_verified: true, status: 'ACTIVE', role })
     if (path === '/billing/me') return json(200, mePro)
-    if (path === '/billing/admin/accounts') return json(200, { accounts: url.searchParams.get('q') === 'nobody' ? [] : [ACCOUNT] })
+    if (path === '/auth/admin/users') return typeof users === 'number' ? json(users, { detail: 'down' }) : json(200, { users: users.filter((u) => `${u.id} ${u.email}`.includes(url.searchParams.get('q') ?? '')), has_more: false })
+    if (path === '/billing/admin/accounts') return json(200, { accounts: ['nobody', 'soubhagya', 'user-2'].includes(url.searchParams.get('q')!) ? [] : [ACCOUNT] })
     if (path === '/billing/admin/accounts/acc-1') return json(200, d)
     if (method === 'POST' && path.startsWith('/billing/admin/')) return json(path.endsWith('/refunds') || path.endsWith('/overrides') ? 201 : 200, { ok: true })
     return json(404, {})
@@ -54,7 +57,7 @@ function renderPage() {
   )
 }
 const open = async () => {
-  await userEvent.type(await screen.findByLabelText(/email, user id or account id/i), 'ada')
+  await userEvent.type(await screen.findByLabelText(/email, name, user id or account id/i), 'ada')
   await userEvent.click(screen.getByRole('button', { name: 'Search' }))
   await userEvent.click(await screen.findByRole('button', { name: /ada@example.com/ }))
   return screen.findByTestId('account-detail')
@@ -68,7 +71,7 @@ describe('accounts: search and detail', () => {
   it('searches by email, user id or account id and shows a no-result message', async () => {
     const calls = mock('support')
     renderPage()
-    await userEvent.type(await screen.findByLabelText(/email, user id or account id/i), 'nobody')
+    await userEvent.type(await screen.findByLabelText(/email, name, user id or account id/i), 'nobody')
     await userEvent.click(screen.getByRole('button', { name: 'Search' }))
     expect(await screen.findByText(/No account matches/)).toBeInTheDocument()
     expect(calls.find((c) => c.path === '/billing/admin/accounts')!.query).toContain('q=nobody')
@@ -90,6 +93,35 @@ describe('accounts: search and detail', () => {
     expect(within(d).getByText(/max · 1 Nov 2026 → 1 Dec 2026 · active/)).toBeInTheDocument()
     expect(within(d).getByTestId('this-month')).toHaveTextContent('12 model calls · cost ₹535.59 · revenue ₹422.88 · margin -₹112.71')
     expect(within(d).getByTestId('block-state')).toHaveTextContent('Not blocked')
+  })
+
+  it('lists the newest users before any search, and finds one that billing does not know', async () => {
+    mock('support', detail(), [USER])
+    renderPage()
+    expect(await screen.findByText('Newest users')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(/email, name, user id or account id/i), 'soubhagya')
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }))
+    await userEvent.click(await screen.findByRole('button', { name: /soubhagya@example.com/ }))
+    const user = await screen.findByRole('region', { name: 'User' })
+    expect(user).toHaveTextContent('Joined 1 Nov 2026 · never signed in')
+    expect(user).toHaveTextContent('No billing account yet')
+    expect(screen.queryByTestId('account-detail')).toBeNull()
+  })
+
+  it('a user with a billing account is listed once, and the detail shows their email when billing has none', async () => {
+    const bare = { ...ACCOUNT, billing_email: null as unknown as string }
+    mock('support', detail({ account: bare }), [{ ...USER, id: 'user-1', email: 'ada@example.com' }])
+    renderPage()
+    const d = await open()
+    expect(within(d).getByRole('heading', { name: 'ada@example.com' })).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Accounts found' })).getAllByRole('listitem')).toHaveLength(1)
+  })
+
+  it('billing results still show when the user search is down', async () => {
+    mock('support', detail(), 503)
+    renderPage()
+    await open()
+    expect(screen.getByText(/Users could not be searched/)).toBeInTheDocument()
   })
 
   it('µINR converts to rupees', () => {
