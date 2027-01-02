@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client'
 import * as Sentry from '@sentry/react'
 import { App } from './app/App'
 import { initSentry } from './lib/sentry'
+import { reloadOnStaleBuild } from './lib/stale-build'
 import '@fontsource-variable/hanken-grotesk'
 import './styles/index.css'
 
 initSentry()
+reloadOnStaleBuild()
 
 function CrashScreen() {
   return (

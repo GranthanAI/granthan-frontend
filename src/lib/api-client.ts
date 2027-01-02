@@ -89,22 +89,32 @@ async function readBody(res: Response): Promise<unknown> {
 
 let refreshing: Promise<string | null> | null = null
 
+/** One refresh at a time across every tab: they share the cookie, and a spent one signs the user out everywhere. */
+function oneTabAtATime<T>(work: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : (navigator as { locks?: LockManager }).locks
+  return locks ? (locks.request('granthan-refresh', work) as Promise<T>) : work()
+}
+
 /**
  * Exchanges the HttpOnly refresh cookie for a new access token. Refresh tokens rotate and
  * reuse is treated as theft by auth-service (all sessions are revoked), so concurrent
  * callers MUST share one in-flight request.
+ *
+ * Resolves to null only when the server refused the session. An outage, a rate limit or a lost connection rejects: the
+ * session may be fine, so the user must not be signed out.
  */
 export function refreshSession(): Promise<string | null> {
   if (!refreshing) {
     refreshing = (async () => {
       try {
-        const res = await doFetch('/auth/refresh', { method: 'POST', auth: false }, null)
-        if (!res.ok) return null
-        const data = (await readBody(res)) as TokenResponse
-        useAuthStore.getState().setSession(data.access_token)
-        return data.access_token
-      } catch {
-        return null
+        return await oneTabAtATime(async () => {
+          const res = await doFetch('/auth/refresh', { method: 'POST', auth: false }, null)
+          if (res.status === 429 || res.status >= 500) throw parseErrorBody(res.status, await readBody(res))
+          if (!res.ok) return null
+          const data = (await readBody(res)) as TokenResponse
+          useAuthStore.getState().setSession(data.access_token)
+          return data.access_token
+        })
       } finally {
         setTimeout(() => {
           refreshing = null
@@ -115,9 +125,24 @@ export function refreshSession(): Promise<string | null> {
   return refreshing
 }
 
+/** True while the token's own expiry is in the future, so a 401 cannot be about an old token. */
+function isUnexpired(token: string | null): boolean {
+  try {
+    const part = token?.split('.')[1]
+    if (!part) return false
+    const { exp } = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: unknown }
+    return typeof exp === 'number' && exp * 1000 > Date.now()
+  } catch {
+    return false
+  }
+}
+
 export async function request<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
-  let res = await doFetch(path, opts, getAccessToken())
-  if (res.status === 401 && opts.auth !== false) {
+  const token = getAccessToken()
+  let res = await doFetch(path, opts, token)
+  // A refused password or code must not be sent twice: each try counts against the server's limit.
+  const secretRefused = opts.sessionSurvives401 && isUnexpired(token)
+  if (res.status === 401 && opts.auth !== false && !secretRefused) {
     const fresh = await refreshSession()
     if (fresh) res = await doFetch(path, opts, fresh)
     else {

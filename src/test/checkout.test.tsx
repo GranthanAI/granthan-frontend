@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import './load-tolerant'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -9,6 +9,7 @@ import { PricingPage } from '@/pages/PricingPage'
 import { SignupPage } from '@/pages/AuthPages'
 import { Checkout, quoteCopy } from '@/features/billing/CheckoutDialog'
 import { API_ORIGIN, loadRazorpay, simulatorPayload, simulatorUrl } from '@/features/billing/checkout-env'
+import { useCheckoutFlow } from '@/features/billing/useCheckoutFlow'
 import { gstinError } from '@/lib/gstin'
 import { qk } from '@/lib/query-keys'
 import { useAuthStore } from '@/stores/auth.store'
@@ -312,6 +313,54 @@ describe('simulator checkout', () => {
     expect(verifyCalls(calls)).toHaveLength(0)
     await userEvent.click(screen.getByRole('button', { name: /try again/i }))
     await waitFor(() => expect(calls.filter((c) => c.path === '/billing/checkout')).toHaveLength(2))
+  })
+})
+
+describe('an abandoned payment attempt', () => {
+  const options = (open: () => void) => {
+    window.Razorpay = function () { return { open } } as unknown as typeof window.Razorpay
+  }
+  const flow = () => renderHook(() => useCheckoutFlow({ email: 'a@example.com' }), {
+    wrapper: ({ children }) => <QueryClientProvider client={client()}>{children}</QueryClientProvider>,
+  })
+
+  it('does not open the payment window when it was closed before the server answered', async () => {
+    vi.spyOn(window, 'open').mockReturnValue(fakePopup() as unknown as Window)
+    const open = vi.fn()
+    options(open)
+    let answer!: (r: CheckoutResponse) => void
+    const { result } = flow()
+    act(() => result.current.begin(() => new Promise((r) => { answer = r })))
+    act(() => result.current.reset())
+    await act(async () => answer(rzpResponse))
+    expect(open).not.toHaveBeenCalled()
+    expect(result.current.phase).toBe('idle')
+  })
+
+  it('opens only the newest attempt', async () => {
+    vi.spyOn(window, 'open').mockReturnValue(fakePopup() as unknown as Window)
+    const open = vi.fn()
+    options(open)
+    const answers: Array<(r: CheckoutResponse) => void> = []
+    const start = () => new Promise<CheckoutResponse>((r) => answers.push(r))
+    const { result } = flow()
+    act(() => result.current.begin(start))
+    act(() => result.current.begin(start))
+    await act(async () => answers[1]!(rzpResponse))
+    await act(async () => answers[0]!(rzpResponse))
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves no blank window behind when the page is left while starting', async () => {
+    const popup = fakePopup()
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window)
+    let answer!: (r: CheckoutResponse) => void
+    const { result, unmount } = flow()
+    act(() => result.current.begin(() => new Promise((r) => { answer = r })))
+    unmount()
+    await act(async () => answer(simResponse))
+    expect(popup.close).toHaveBeenCalled()
+    expect(popup.location.href).toBe('about:blank')
   })
 })
 

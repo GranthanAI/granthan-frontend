@@ -148,6 +148,7 @@ const safeFrom = (state: unknown): string | undefined => {
 
 export function SignupPage() {
   const navigate = useNavigate()
+  const qc = useQueryClient()
   const from = safeFrom(useLocation().state)
   const [formError, setFormError] = useState('')
   const form = useForm<SignupValues>({
@@ -194,7 +195,7 @@ export function SignupPage() {
       subtitle="Start exploring conversations that remember where they came from."
       footer={<>Already have an account? <Link to="/login" className={authLink}>Sign in</Link></>}
     >
-      <GoogleSignIn onSignedIn={() => navigate(afterAuthPath(from ?? '/'), { replace: true })} />
+      <GoogleSignIn onSignedIn={() => { qc.clear(); navigate(afterAuthPath(from ?? '/'), { replace: true }) }} />
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         {formError && <Alert tone="error">{formError}</Alert>}
         <TextField label="Full name" autoComplete="name" error={form.formState.errors.full_name?.message} {...form.register('full_name')} />

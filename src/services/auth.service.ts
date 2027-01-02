@@ -72,7 +72,7 @@ export const authService = {
 
   /** Restores the session on page load from the HttpOnly refresh cookie. */
   async restore(): Promise<void> {
-    const token = await refreshSession()
+    const token = await refreshSession().catch(() => null) // server unreachable: show the sign-in page, keep the cookie
     if (!token) {
       useAuthStore.getState().setAnonymous()
       return

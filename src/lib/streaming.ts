@@ -155,12 +155,16 @@ export async function openConversationStream(
     }
   })
 
-  // Wait for the first bytes (": ok") so the subscription is live before we return.
+  // Wait for the first bytes (": ok") so the subscription is live before we return. When they are slow we return anyway,
+  // and the read that is still pending belongs to the loop below: a second read() would drop its chunk.
+  const firstRead = reader.read()
+  let firstPending = true
   try {
     const first = await Promise.race([
-      reader.read(),
+      firstRead,
       new Promise<null>((r) => setTimeout(() => r(null), 5000)),
     ])
+    firstPending = first === null
     if (first?.done) throw new ApiError('network', 'The response stream closed unexpectedly.')
     if (first?.value) parser.push(decoder.decode(first.value, { stream: true }))
   } catch (e) {
@@ -172,8 +176,8 @@ export async function openConversationStream(
 
   const closed = (async () => {
     try {
-      for (;;) {
-        const { done, value } = await reader.read()
+      for (let next = firstPending ? firstRead : reader.read(); ; next = reader.read()) {
+        const { done, value } = await next
         if (done) break
         parser.push(decoder.decode(value, { stream: true }))
       }

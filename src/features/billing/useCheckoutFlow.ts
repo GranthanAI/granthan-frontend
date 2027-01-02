@@ -44,6 +44,8 @@ export function useCheckoutFlow(opts: {
   const verifying = useRef(false)
   const last = useRef<(() => Promise<PaymentStart>) | null>(null)
   const alive = useRef(true)
+  /** Changes when an attempt starts or is abandoned: an answer that arrives for an older one must not open a payment. */
+  const attempt = useRef(0)
   const onSuccess = useRef(opts.onSuccess)
   const verifyWith = useRef(opts.verifyWith)
   const email = useRef(opts.email)
@@ -65,6 +67,7 @@ export function useCheckoutFlow(opts: {
     alive.current = true
     return () => {
       alive.current = false
+      attempt.current += 1
       cleanup()
     }
   }, [cleanup])
@@ -136,13 +139,14 @@ export function useCheckoutFlow(opts: {
   )
 
   const runRazorpay = useCallback(
-    async (res: PaymentStart) => {
+    async (res: PaymentStart, mine: number) => {
       try {
         await loadRazorpay()
       } catch (e) {
-        fail(e instanceof Error ? e.message : 'Could not load the payment window.')
+        if (attempt.current === mine) fail(e instanceof Error ? e.message : 'Could not load the payment window.')
         return
       }
+      if (attempt.current !== mine) return // closed or restarted while the script loaded
       const o = res.razorpay
       const rz = new window.Razorpay!({
         key: o.key,
@@ -157,7 +161,7 @@ export function useCheckoutFlow(opts: {
         // Razorpay's window is on https and cannot load an image from a plain http (local) origin.
         ...(location.protocol === 'https:' ? { image: `${location.origin}/icon-512.png` } : {}),
         handler: (r: PaymentProof) => void verify(r),
-        modal: { ondismiss: () => !verifying.current && alive.current && setPhase('dismissed') },
+        modal: { ondismiss: () => attempt.current === mine && !verifying.current && alive.current && setPhase('dismissed') },
       })
       setPhase('awaiting')
       rz.open()
@@ -166,7 +170,7 @@ export function useCheckoutFlow(opts: {
   )
 
   const proceed = useCallback(
-    async (res: PaymentStart) => {
+    async (res: PaymentStart, mine: number) => {
       if (res.provider === 'simulator') {
         const url = simulatorUrl(res.simulator_url)
         if (!url) {
@@ -180,7 +184,7 @@ export function useCheckoutFlow(opts: {
         return
       }
       closePopup() // Razorpay opens its own modal in this page
-      await runRazorpay(res)
+      await runRazorpay(res, mine)
     },
     [fail, runRazorpay, watchSimulator],
   )
@@ -188,6 +192,7 @@ export function useCheckoutFlow(opts: {
   /** Call from a click handler. `start` performs the POST that creates the checkout. */
   const begin = useCallback(
     (start: () => Promise<PaymentStart>) => {
+      const mine = ++attempt.current
       last.current = start
       proof.current = null
       verifyKey.current = null // a fresh attempt gets a fresh verify key
@@ -198,10 +203,17 @@ export function useCheckoutFlow(opts: {
       cleanup()
       // Synchronously, inside the click: this is what pop-up blockers allow.
       popup.current = window.open('about:blank', POPUP_NAME, POPUP_FEATURES)
-      start().then(proceed, (e) => {
-        closePopup()
-        fail(errorMessage(e))
-      })
+      start().then(
+        (res) => {
+          if (attempt.current === mine) return proceed(res, mine)
+          if (!alive.current) closePopup() // the page is gone; a newer attempt would be using this window
+        },
+        (e) => {
+          if (attempt.current !== mine && alive.current) return
+          closePopup()
+          fail(errorMessage(e))
+        },
+      )
     },
     [cleanup, fail, proceed],
   )
@@ -224,6 +236,7 @@ export function useCheckoutFlow(opts: {
   }, [begin, verify])
 
   const reset = useCallback(() => {
+    attempt.current += 1
     cleanup()
     closePopup()
     proof.current = null

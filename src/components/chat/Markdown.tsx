@@ -104,7 +104,28 @@ export function remarkBreakTags() {
   return (tree: MdNode) => walk(tree)
 }
 
+/** An image that loads without telling another site anything: our own origin, or bytes already in the page. */
+function isLocalImage(src: string): boolean {
+  try {
+    const url = new URL(src, window.location.href)
+    return url.origin === window.location.origin || url.protocol === 'data:' || url.protocol === 'blob:'
+  } catch {
+    return false
+  }
+}
+
 const components: Components = {
+  // A remote image would be requested the moment the answer renders, and its address can carry text from the chat (a
+  // document can instruct the model to write such an image). It becomes a link, so nothing is sent without a click.
+  img: ({ src, alt }) => {
+    if (typeof src !== 'string' || !src) return <>{alt}</>
+    if (isLocalImage(src)) return <img src={src} alt={alt ?? ''} loading="lazy" />
+    return (
+      <a href={src} title={src} target="_blank" rel="noopener noreferrer nofollow">
+        {alt ? `Image: ${alt}` : 'Open image'}
+      </a>
+    )
+  },
   pre: ({ children, node }) => <CodeBlock node={node}>{children}</CodeBlock>,
   a: ({ href, children }) => (
     <a href={href} target="_blank" rel="noopener noreferrer nofollow">
